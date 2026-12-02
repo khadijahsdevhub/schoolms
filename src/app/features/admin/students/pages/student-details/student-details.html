@@ -1,0 +1,27 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  @let student = result();
+  @if (student && student !== 'not-found' && student !== 'error') {
+    <app-page-header workspace="ADMIN PORTAL" [heading]="nameFor(student)" description="Student profile" />
+    <app-section-card heading="Student information">
+      <dl class="grid gap-4 text-body sm:grid-cols-2">
+        <div><dt class="text-muted-foreground">Matric number</dt><dd class="mt-1 font-semibold">{{ student.matricNumber }}</dd></div>
+        <div><dt class="text-muted-foreground">Level</dt><dd class="mt-1 font-semibold">{{ student.level }} Level</dd></div>
+        <div>
+          <dt class="text-muted-foreground">Programme</dt>
+          <dd class="mt-1">
+            <a class="font-semibold text-link"
+              [routerLink]="['/admin/programmes', student.programmeId]" [queryParams]="{ view: 'students' }">View programme roster</a>
+          </dd>
+        </div>
+        <div><dt class="text-muted-foreground">Email</dt><dd class="mt-1 break-words font-semibold">{{ student.email }}</dd></div>
+      </dl>
+    </app-section-card>
+  } @else {
+    <app-page-header workspace="ADMIN PORTAL" heading="Student profile" />
+    @if (student === undefined) {
+      <app-loading-state message="Loading student profile" />
+    } @else {
+      <app-alert [message]="student === 'not-found' ? 'Student not found.' : 'Could not load the student profile.'" />
+    }
+  }
+</div>

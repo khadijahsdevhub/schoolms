@@ -1,0 +1,37 @@
+<dialog
+  #dialog
+  class="confirmation rounded-panel border border-border bg-surface p-6 text-text shadow-panel"
+  role="alertdialog"
+  [attr.aria-labelledby]="id + '-heading'"
+  [attr.aria-describedby]="id + '-message'"
+  [attr.aria-busy]="busy()"
+  (cancel)="cancel($event)"
+>
+  <h2 [id]="id + '-heading'" class="text-h2 font-semibold">{{ heading() }}</h2>
+  <p [id]="id + '-message'" class="mt-2 text-body text-muted-foreground">{{ message() }}</p>
+  <ng-content />
+  <div class="mt-auto flex flex-wrap justify-end gap-2 pt-6">
+    <button
+      #dismissButton
+      type="button"
+      class="ui-button ui-button-secondary"
+      autofocus
+      [disabled]="busy()"
+      (click)="cancel()"
+    >
+      {{ cancelLabel() }}
+    </button>
+    @if (!dismissOnly()) {
+      <button
+        type="button"
+        class="ui-button"
+        [class.ui-button-primary]="!destructive()"
+        [class.ui-button-danger]="destructive()"
+        [disabled]="busy()"
+        (click)="confirmed.emit()"
+      >
+        {{ confirmLabel() }}
+      </button>
+    }
+  </div>
+</dialog>

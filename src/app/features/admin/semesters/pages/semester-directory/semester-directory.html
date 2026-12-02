@@ -1,0 +1,67 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Semester Directory">
+    <button #newSemester type="button" class="ui-button ui-button-primary" [disabled]="!sessions()?.length"
+      (click)="editor.set({ opener: newSemester })">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> New semester
+    </button>
+  </app-page-header>
+  @if (editor(); as entry) {
+    <app-semester-create [semester]="entry.semester" [sessions]="sessions() ?? []" [initialSessionId]="sessionId()"
+      [opener]="entry.opener" [focusFallback]="newSemester" (saved)="onSaved()" (dismissed)="editor.set(null)" />
+  }
+  @if (pendingDelete() || deleteError()) {
+    <app-confirm-dialog [heading]="deleteError() ? 'Could not delete semester' : 'Delete semester'"
+      [message]="deleteError() || 'Delete ' + pendingDelete()?.name + '?'"
+      [cancelLabel]="deleteError() ? 'Close' : 'Cancel'" confirmLabel="Delete semester"
+      [destructive]="true" [busy]="deleting()" [dismissOnly]="!!deleteError()" [focusFallback]="newSemester"
+      (confirmed)="deleteSemester()" (cancelled)="pendingDelete.set(null); deleteError.set('')" />
+  }
+  <app-route-tabs [items]="tabs" [ignoreQueryParams]="true" />
+  <app-section-card heading="Semesters">
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="grid gap-2 text-body font-medium">
+        Academic session
+        <select #session class="ui-input min-w-48" (change)="selectSession(session.value)">
+          <option value="" [selected]="!sessionId()">All academic sessions</option>
+          @for (row of sessions() ?? []; track row.id) {
+            <option [value]="row.id" [selected]="row.id === sessionId()">{{ row.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="grid gap-2 text-body font-medium">
+        Enrollment
+        <select #enrollment class="ui-input min-w-48" (change)="selectEnrollment(enrollment.value)">
+          <option value="">All enrollment windows</option>
+          <option value="Open">Open</option>
+          <option value="Upcoming">Upcoming</option>
+          <option value="Closed">Closed</option>
+        </select>
+      </label>
+    </div>
+    @if (sessions() === null) { <app-alert message="Could not load academic sessions." /> }
+    @if (sessions()?.length === 0) {
+      <p class="text-body text-muted-foreground">Create an academic session before adding semesters.</p>
+    }
+    @let page = result();
+    @if (page === null) {
+      <app-alert message="Could not load semesters." />
+    } @else {
+      <ng-template #teaching let-row>{{ row.startDate | date:'mediumDate':'UTC' }} – {{ row.endDate | date:'mediumDate':'UTC' }}</ng-template>
+      <ng-template #window let-row>
+        @let phase = enrollmentPhase(row);
+        @if (row.enrollmentStartDate && row.enrollmentEndDate) {
+          <p class="mb-1">{{ row.enrollmentStartDate | date:'mediumDate':'UTC' }} – {{ row.enrollmentEndDate | date:'mediumDate':'UTC' }}</p>
+        }
+        <app-status-badge [label]="phase" [tone]="phase === 'Open' ? 'success' : phase === 'Upcoming' ? 'warning' : 'neutral'" />
+      </ng-template>
+      <app-data-table label="Semester directory" [columns]="columns(teaching, window)" [rows]="page?.semesters ?? []"
+        [actions]="actions" [desktopActionMenu]="true" (actionSelected)="onAction($event)"
+        [rowKey]="rowKey" [sort]="query()" (sortSelected)="sort($event)" [mobileCards]="true"
+        [loading]="page === undefined" loadingLabel="Loading semesters" emptyLabel="No semesters match the current filters." />
+      @if (page) {
+        <app-pagination label="Semester directory pagination" [page]="page.page" [pageSize]="page.pageSize"
+          [total]="page.totalCount" [totalPages]="page.totalPages" (pageChange)="changePage($event)" />
+      }
+    }
+  </app-section-card>
+</div>

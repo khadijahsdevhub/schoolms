@@ -1,0 +1,19 @@
+.confirmation {
+  position: fixed;
+  inset: 0;
+  width: min(28rem, calc(100% - 2rem));
+  margin: auto;
+  min-height: min(12rem, calc(100dvh - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overflow-wrap: anywhere;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--color-navy) 65%, transparent);
+  }
+}

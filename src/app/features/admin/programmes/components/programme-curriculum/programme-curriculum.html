@@ -1,0 +1,250 @@
+<div #focusAnchor tabindex="-1">
+<app-section-card heading="Curriculum">
+  @let metadata = plan();
+  @let slot = selectedSlot();
+  @if (metadata === undefined) {
+    <app-loading-state message="Loading curriculum" />
+  } @else if (metadata === null) {
+    <app-alert message="Could not load the curriculum." />
+    <button type="button" class="ui-button ui-button-secondary" (click)="retryPlan()">Retry</button>
+  } @else if (!metadata.isConfigured) {
+    <p class="text-body text-muted-foreground">
+      {{ postgraduate() ? 'This programme needs a configured study plan before courses can be assigned.' : 'No valid curriculum slots are available for this programme.' }}
+    </p>
+    @if (postgraduate()) {
+      <button #configure type="button" class="ui-button ui-button-primary" (click)="openPlan(configure)">
+        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Configure plan
+      </button>
+    }
+  } @else if (slot) {
+    <div class="flex flex-wrap items-center gap-3 rounded-card border border-border bg-subtle p-3 sm:p-4">
+      <label class="flex flex-wrap items-center gap-2 text-body font-semibold">
+        {{ postgraduate() ? 'Study year' : 'Level' }}
+        <select #period class="ui-input" (change)="selectPeriod(period.value)">
+          @for (option of periods(); track periodLabel(option); let index = $index) {
+            <option [value]="index" [selected]="periodLabel(option) === periodLabel(slot)">{{ periodLabel(option) }}</option>
+          }
+        </select>
+      </label>
+      <fieldset class="semester-switch inline-grid min-w-0 max-w-full auto-cols-fr grid-flow-col overflow-hidden rounded-control border border-border bg-surface">
+        <legend class="sr-only">Semester</legend>
+        @for (option of semesters(); track option.semesterPosition) {
+          <label class="cursor-pointer">
+            <input class="sr-only" type="radio" name="curriculum-semester" [value]="option.semesterPosition"
+              [checked]="slot.semesterPosition === option.semesterPosition" (change)="selectSlot(option)" />
+            <span class="semester-segment grid min-h-control-compact place-items-center px-3 text-center text-body font-semibold capitalize">
+              {{ semesterLabel(option.semesterPosition) }}
+            </span>
+          </label>
+        }
+      </fieldset>
+      <div class="flex flex-wrap gap-2 sm:ml-auto">
+        @if (postgraduate()) {
+          <button #editPlan type="button" class="ui-button ui-button-secondary" (click)="openPlan(editPlan)">Edit plan</button>
+        }
+        <button #addCourse type="button" class="ui-button ui-button-primary" [disabled]="!slice()" (click)="openBulk(addCourse)">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i> Add courses
+        </button>
+      </div>
+    </div>
+    @let current = slice();
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-h2 font-semibold capitalize">{{ periodLabel(slot) }} &middot; {{ semesterLabel(slot.semesterPosition) }}</h3>
+      @if (current) {
+        <p class="text-body text-muted-foreground">{{ current.totals.courseCount }} courses &middot; {{ current.totals.creditUnits }} credit units</p>
+      }
+    </div>
+    @if (current === null) {
+      <app-alert message="Could not load courses for the selected slot." />
+      <button type="button" class="ui-button ui-button-secondary" (click)="retrySlice()">Retry</button>
+    } @else {
+      <app-data-table label="Curriculum courses" [columns]="columns" [rows]="current?.courses ?? []"
+        [rowKey]="assignmentKey" [showEmptyHeaders]="true" [mobileCards]="true" [desktopActionMenu]="true"
+        [actions]="actions" (actionSelected)="handleAction($event)" [loading]="current === undefined"
+        emptyLabel="No courses assigned to this slot." />
+    }
+  }
+</app-section-card>
+</div>
+
+@let activeEditor = editor();
+@if (activeEditor) {
+  <app-form-drawer [heading]="activeEditor === 'plan' ? (plan()?.isConfigured ? 'Edit study plan' : 'Configure study plan') : activeEditor === 'new' ? 'Add courses to curriculum' : 'Edit course assignment'"
+    [subtitle]="programmeLabel()" [opener]="opener" [focusFallback]="focusAnchor"
+    [busy]="busy()" [showFooter]="true" (dismissed)="closeEditor()">
+    <form id="programme-curriculum-editor" class="space-y-4 px-6 py-5"
+      (submit)="$event.preventDefault(); activeEditor === 'plan' ? savePlan() : activeEditor === 'new' ? saveBatch() : saveAssignment()">
+      @if (error()) { <app-alert [message]="error()" /> }
+      <fieldset class="space-y-4" [disabled]="busy()">
+        @if (activeEditor === 'plan') {
+          <p class="text-body text-muted-foreground">Include every study year and semester that belongs in this programme's plan.</p>
+          @for (group of planSlots.controls; track group; let index = $index) {
+            <div class="grid gap-3 rounded-card border border-border p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" [formGroup]="group">
+              <app-form-field [inputId]="'plan-year-' + index" label="Study year">
+                <input [id]="'plan-year-' + index" class="ui-input w-full" type="number" min="1" step="1" formControlName="studyYear" />
+              </app-form-field>
+              <app-form-field [inputId]="'plan-semester-' + index" label="Semester">
+                <select [id]="'plan-semester-' + index" class="ui-input w-full" formControlName="semesterPosition">
+                  <option [ngValue]="1">First semester</option>
+                  <option [ngValue]="2">Second semester</option>
+                </select>
+              </app-form-field>
+              <button type="button" class="ui-button ui-button-quiet" [attr.aria-label]="'Remove slot ' + (index + 1)"
+                (click)="planSlots.removeAt(index)"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>
+          }
+          <button type="button" class="ui-button ui-button-secondary" (click)="addPlanSlot()">Add slot</button>
+        } @else if (activeEditor === 'new') {
+          @if (batchSlot(); as target) {
+            <p class="rounded-control bg-primary-tint px-3 py-2 text-body font-semibold text-link">
+              {{ periodLabel(target) }} &middot; {{ semesterLabel(target.semesterPosition) }}
+            </p>
+          }
+          <section aria-label="Course catalogue picker" class="space-y-2">
+            <h3 class="text-body font-semibold">Course catalogue</h3>
+            <div class="flex flex-wrap items-end gap-3">
+              <input #courseSearch type="search" class="ui-input min-w-0 flex-1 basis-48" aria-label="Search course catalogue"
+                placeholder="Search course code, title or department" [value]="pickerSearch()"
+                (input)="filterPicker(pickerDepartmentIds(), courseSearch.value)" />
+              <app-checkbox-multi-select #departmentFilter label="departments" entity="department" entities="departments"
+                [options]="departmentOptions()" [selectedIds]="pickerDepartmentIds()" [loading]="pickerDepartments() === undefined"
+                [loadFailed]="pickerDepartments() === null" (selectionChange)="filterPicker($event, courseSearch.value)" />
+            </div>
+            <ng-container [ngTemplateOutlet]="departmentFilter.chipRow() ?? null" />
+            @if (pickerDepartments() === null) { <app-alert message="Could not load department filter options." /> }
+            @let coursePage = picker();
+            @if (programmeAssignments() === null) {
+              <app-alert message="Could not check existing assignments. Reopen Add courses to try again." />
+            } @else if (programmeAssignments() === undefined) {
+              <app-loading-state message="Checking existing assignments" [compact]="true" />
+            } @else if (coursePage === undefined) {
+              <app-loading-state message="Loading course catalogue" [compact]="true" />
+            } @else if (coursePage === null) {
+              <app-alert message="Could not load the course catalogue." />
+              <button type="button" class="ui-button ui-button-secondary"
+                (click)="retryPicker()">Retry</button>
+            } @else {
+              <ul class="divide-y divide-border rounded-card border border-border">
+                @for (course of coursePage.courses; track course.id) {
+                  @let assignment = assignedCourses().get(course.id);
+                  <li>
+                    <label class="flex cursor-pointer items-center gap-3 p-3 text-body hover:bg-subtle">
+                      <input #option type="checkbox"
+                        [checked]="savedCourseIds().has(course.id) || selectedCourseIds().has(course.id)"
+                        [disabled]="!!assignment"
+                        (change)="toggleCourse(course, option.checked)" />
+                      <span class="min-w-0 break-words">
+                        <strong>{{ course.code }}</strong> &middot; {{ course.name }}
+                        <span class="block text-caption text-muted-foreground">{{ course.departmentName }} &middot; {{ course.creditUnits }} credit units</span>
+                      </span>
+                      @if (assignment) {
+                        <span class="ml-auto text-caption text-muted-foreground">
+                          @if (savedCourseIds().has(course.id)) {
+                            Already assigned
+                          } @else {
+                            Assigned to {{ periodLabel(assignment) }} &middot; {{ semesterLabel(assignment.semesterPosition) }}
+                          }
+                        </span>
+                      }
+                    </label>
+                  </li>
+                } @empty {
+                  <li class="p-3 text-body text-muted-foreground">No courses available on this page.</li>
+                }
+              </ul>
+              @if (coursePage.totalPages > 1) {
+                <app-pagination label="Course picker pagination" [page]="coursePage.page" [pageSize]="coursePage.pageSize"
+                  [total]="coursePage.totalCount" [totalPages]="coursePage.totalPages" [disabled]="busy()"
+                  (pageChange)="pickerPage.set($event)" />
+              }
+            }
+          </section>
+          <section aria-label="Selected courses" class="space-y-2">
+            <h3 class="text-body font-semibold">Selected courses</h3>
+            @for (row of savedCourses(); track row.assignmentId) {
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-subtle p-3">
+                <div class="min-w-0">
+                  <p class="break-words text-body font-semibold">{{ row.code }} &middot; {{ row.name }}</p>
+                  <p class="text-caption text-muted-foreground">Already assigned</p>
+                </div>
+                <span class="text-caption font-semibold">{{ row.classification }}</span>
+              </div>
+            }
+            @for (row of selectedCourses(); track row.course.id) {
+              @let conflict = conflictIds().has(row.course.id);
+              <div class="flex flex-wrap items-center gap-3 rounded-card border p-3"
+                [class.border-border]="!conflict" [class.border-danger]="conflict" [class.bg-danger-surface]="conflict">
+                <div class="min-w-0 flex-1">
+                  <p class="break-words text-body font-semibold">{{ row.course.code }} &middot; {{ row.course.name }}</p>
+                  @if (conflict) {
+                    <p class="text-caption text-danger-foreground">Already assigned in this programme.</p>
+                  }
+                </div>
+                <select #classification class="ui-input text-caption" [attr.aria-label]="'Classification for ' + row.course.code"
+                  (change)="classifyCourse(row.course.id, classification.value)">
+                  <option value="Compulsory" [selected]="row.classification === 'Compulsory'">Compulsory</option>
+                  <option value="Elective" [selected]="row.classification === 'Elective'">Elective</option>
+                </select>
+                <button type="button" class="ui-button ui-button-quiet size-control-compact min-h-control-compact"
+                  [attr.aria-label]="'Remove ' + row.course.code" (click)="toggleCourse(row.course, false)">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              </div>
+            } @empty {
+              <p class="text-body text-muted-foreground">Select courses from any page to add them to this batch.</p>
+            }
+          </section>
+        } @else {
+          <div class="space-y-4" [formGroup]="assignmentForm">
+            <app-form-field inputId="curriculum-course" label="Course">
+              <select id="curriculum-course" class="ui-input w-full" formControlName="courseId">
+                <option [ngValue]="0" disabled>Select a course</option>
+                @if (editingCourse(); as current) {
+                  <option [ngValue]="current.courseId">{{ current.code }} &middot; {{ current.name }}</option>
+                }
+                @for (course of courseOptions() ?? []; track course.id) {
+                  @if (course.id !== editingCourse()?.courseId) {
+                    <option [ngValue]="course.id">{{ course.code }} &middot; {{ course.name }}</option>
+                  }
+                }
+              </select>
+              @if (courseOptions() === undefined) {
+                <p class="mt-2 text-caption text-muted-foreground">Loading department courses...</p>
+              } @else if (courseOptions() === null) {
+                <p class="mt-2 text-caption text-muted-foreground">Could not load department courses.</p>
+              } @else if (!courseOptions()?.length) {
+                <p class="mt-2 text-caption text-muted-foreground">This department has no courses to assign.</p>
+              }
+            </app-form-field>
+            <app-form-field inputId="curriculum-slot" label="Slot">
+              <select id="curriculum-slot" class="ui-input w-full" formControlName="slotIndex">
+                @for (option of slots(); track option; let index = $index) {
+                  <option [ngValue]="index">{{ periodLabel(option) }} &middot; {{ semesterLabel(option.semesterPosition) }}</option>
+                }
+              </select>
+            </app-form-field>
+            <app-form-field inputId="curriculum-classification" label="Type">
+              <select id="curriculum-classification" class="ui-input w-full" formControlName="classification">
+                <option value="Compulsory">Compulsory</option>
+                <option value="Elective">Elective</option>
+              </select>
+            </app-form-field>
+          </div>
+        }
+      </fieldset>
+    </form>
+    <ng-container drawer-footer>
+      <button type="submit" form="programme-curriculum-editor" class="ui-button ui-button-primary"
+        [disabled]="busy() || (activeEditor === 'plan' ? planSlots.invalid : activeEditor === 'new' ? !programmeAssignments() || !selectedCourses().length : assignmentForm.invalid || !courseOptions())">
+        {{ busy() ? 'Saving...' : activeEditor === 'plan' ? 'Save plan' : activeEditor === 'new' ? 'Save courses' : 'Save assignment' }}
+      </button>
+      <button type="button" class="ui-button ui-button-secondary" [disabled]="busy()" (click)="closeEditor()">Cancel</button>
+    </ng-container>
+  </app-form-drawer>
+} @else if (deleting() || error()) {
+  <app-confirm-dialog [heading]="error() ? 'Could not remove assignment' : 'Remove course assignment'"
+    [message]="error() || 'Remove ' + deleting()?.name + ' from this curriculum?'"
+    confirmLabel="Remove assignment" [cancelLabel]="error() ? 'Close' : 'Cancel'"
+    [busy]="busy()" [destructive]="true" [dismissOnly]="!!error()" [focusFallback]="focusAnchor"
+    (confirmed)="removeAssignment()" (cancelled)="deleting.set(null); error.set('')" />
+}

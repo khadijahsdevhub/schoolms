@@ -1,0 +1,65 @@
+<div class="flex min-h-dvh bg-background">
+  <!-- Desktop Sidebar -->
+  <div
+    class="hidden shrink-0 transition-[width] duration-300 motion-reduce:transition-none ease-in-out lg:block"
+    [class.w-20]="isSidebarCollapsed()"
+    [class.w-64]="!isSidebarCollapsed()"
+  >
+    <div
+      class="fixed inset-y-0 left-0 z-30 transition-[width] duration-300 motion-reduce:transition-none ease-in-out"
+      [class.w-20]="isSidebarCollapsed()"
+      [class.w-64]="!isSidebarCollapsed()"
+    >
+      <app-sidebar
+        [portalName]="portalName"
+        [navigationGroups]="navigationGroups"
+        [collapsed]="isSidebarCollapsed()"
+        [showCollapseButton]="true"
+        (collapseClicked)="toggleSidebar()"
+      />
+    </div>
+  </div>
+
+  <!-- Mobile Overlay -->
+  @if (isMobileMenuOpen()) {
+    <button
+      type="button"
+      class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+      aria-label="Close navigation menu"
+      (click)="closeMobileMenu()"
+    ></button>
+  }
+
+  <!-- Mobile Sidebar -->
+  <div
+    class="fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-300 motion-reduce:transition-none lg:hidden"
+    [class.translate-x-0]="isMobileMenuOpen()"
+    [class.-translate-x-full]="!isMobileMenuOpen()"
+    [attr.aria-hidden]="!isMobileMenuOpen()"
+    [attr.inert]="!isMobileMenuOpen() ? '' : null"
+  >
+    <app-sidebar
+      [portalName]="portalName"
+      [navigationGroups]="navigationGroups"
+      [collapsed]="false"
+      (navigationSelected)="closeMobileMenu()"
+    />
+  </div>
+
+  <!-- Main Content -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-topbar
+      [portalName]="portalName"
+      [pageName]="pageName()"
+      [parentCrumb]="parentCrumb()"
+      [userName]="userName()"
+      [userRole]="userRole()"
+      (menuClicked)="toggleMobileMenu()"
+      (logoutClicked)="logout()"
+    />
+
+    <main id="main-content" class="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+<app-form-drawer [heading]="session() ? 'Edit academic session' : 'New academic session'"
+  [subtitle]="session()?.name ?? ''" [opener]="opener()" [focusFallback]="focusFallback()"
+  [busy]="saving()" [showFooter]="true" (dismissed)="dismissed.emit()">
+  <form id="academic-session-form" class="space-y-5 px-6 py-5" [formGroup]="form" (ngSubmit)="save()">
+    @if (error()) { <app-alert [message]="error()" /> }
+    <fieldset class="space-y-5" [disabled]="saving()">
+      <app-form-field inputId="session-name" label="Session name"
+        [error]="form.controls.name.touched && form.controls.name.invalid ? 'Enter a session name in YYYY/YYYY format.' : ''">
+        <input id="session-name" class="ui-input w-full" formControlName="name" placeholder="2026/2027" required maxlength="9" />
+      </app-form-field>
+      <app-form-field inputId="session-start" label="Start date">
+        <input id="session-start" class="ui-input w-full" type="date" formControlName="startDate" required />
+      </app-form-field>
+      <app-form-field inputId="session-end" label="End date">
+        <input id="session-end" class="ui-input w-full" type="date" formControlName="endDate" required />
+      </app-form-field>
+    </fieldset>
+  </form>
+  <ng-container drawer-footer>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="saving()" (click)="dismissed.emit()">Cancel</button>
+    <button type="submit" form="academic-session-form" class="ui-button ui-button-primary" [disabled]="saving() || form.invalid">
+      <i class="fa-solid fa-check" aria-hidden="true"></i>
+      {{ saving() ? 'Saving…' : session() ? 'Save session' : 'Create session' }}
+    </button>
+  </ng-container>
+</app-form-drawer>

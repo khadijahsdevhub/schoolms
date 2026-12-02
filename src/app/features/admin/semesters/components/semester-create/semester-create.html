@@ -1,0 +1,42 @@
+<app-form-drawer [heading]="semester() ? 'Edit semester' : 'New semester'" [subtitle]="semester()?.name ?? ''"
+  [opener]="opener()" [focusFallback]="focusFallback()" [busy]="saving()" [showFooter]="true"
+  (dismissed)="dismissed.emit()">
+  <form id="semester-create-form" class="space-y-5 p-5 sm:p-6" [formGroup]="form" (ngSubmit)="save()">
+    @if (error()) { <app-alert [message]="error()" /> }
+    <fieldset class="space-y-5" [disabled]="saving()">
+      <app-form-field inputId="new-semester-session" label="Academic session">
+        <select id="new-semester-session" class="ui-input w-full" formControlName="academicSessionId">
+          <option [ngValue]="null" disabled>Select an academic session</option>
+          @for (session of sessions(); track session.id) {
+            <option [ngValue]="session.id">{{ session.name }}</option>
+          }
+        </select>
+      </app-form-field>
+      <app-form-field inputId="new-semester-name" label="Semester name">
+        <input id="new-semester-name" class="ui-input w-full" formControlName="name" required maxlength="50" />
+      </app-form-field>
+      <app-form-field inputId="new-semester-position" label="Curriculum semester position">
+        <select id="new-semester-position" class="ui-input w-full" formControlName="semesterPosition">
+          <option [ngValue]="null" disabled>Select a position</option>
+          <option [ngValue]="1">First semester</option>
+          <option [ngValue]="2">Second semester</option>
+          <option [ngValue]="0">{{ semester() ? 'No curriculum position' : 'Use the backend default' }}</option>
+        </select>
+        <p class="mt-1 text-caption text-muted-foreground">Choose First or Second semester to schedule offerings from a curriculum.</p>
+      </app-form-field>
+      <div class="grid gap-4 sm:grid-cols-2">
+        @for (field of dates; track field.key) {
+          <app-form-field [inputId]="'new-semester-' + field.key" [label]="field.label">
+            <input [id]="'new-semester-' + field.key" class="ui-input w-full" type="date" [formControlName]="field.key" required />
+          </app-form-field>
+        }
+      </div>
+    </fieldset>
+  </form>
+  <ng-container drawer-footer>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="saving()" (click)="dismissed.emit()">Cancel</button>
+    <button type="submit" form="semester-create-form" class="ui-button ui-button-primary" [disabled]="saving() || form.invalid">
+      <i class="fa-solid fa-check" aria-hidden="true"></i> {{ saving() ? 'Saving…' : semester() ? 'Save semester' : 'Create semester' }}
+    </button>
+  </ng-container>
+</app-form-drawer>

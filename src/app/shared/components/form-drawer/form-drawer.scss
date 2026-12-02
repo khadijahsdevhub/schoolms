@@ -1,0 +1,60 @@
+.drawer {
+  --drawer-entry-offset: 100%;
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: 55vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    animation: slide-in var(--drawer-duration) ease-out;
+  }
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--color-navy) 65%, transparent);
+  }
+
+  > header {
+    flex-shrink: 0;
+  }
+}
+
+.drawer.drawer-left {
+  --drawer-entry-offset: -100%;
+  inset: 0 auto 0 0;
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+}
+
+.drawer-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes slide-in {
+  from { transform: translateX(var(--drawer-entry-offset)); }
+}
+
+@media (max-width: 47.999rem) {
+  .drawer, .drawer.drawer-left {
+    width: 100%;
+    border-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer[open] {
+    animation: none;
+  }
+}

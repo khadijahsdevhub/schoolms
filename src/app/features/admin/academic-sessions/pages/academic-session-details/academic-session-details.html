@@ -1,0 +1,57 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  @let session = result();
+  @if (session && typeof session !== 'string') {
+    @let status = phase(session);
+    <app-page-header workspace="ADMIN PORTAL" [heading]="session.name + ' Session'">
+      <app-status-badge heading-badge [label]="status.label" [tone]="status.tone" />
+      <p heading-metadata class="mt-2 text-body text-muted-foreground">
+        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+        {{ session.startDate | date:'mediumDate':'UTC' }} – {{ session.endDate | date:'mediumDate':'UTC' }}
+      </p>
+      <button #editButton type="button" class="ui-button ui-button-primary" (click)="editOpener.set(editButton)">
+        <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit session
+      </button>
+    </app-page-header>
+    @if (editOpener(); as opener) {
+      <app-academic-session-editor [session]="session" [opener]="opener"
+        (saved)="onSaved($event)" (dismissed)="editOpener.set(undefined)" />
+    }
+    <app-route-tabs [items]="tabs(session.id)" />
+    @if (showSemesters()) {
+      <app-section-card [heading]="'Semesters (' + session.name + ')'" headingIcon="fa-solid fa-layer-group">
+        <a section-actions class="ui-button ui-button-secondary" routerLink="/admin/semesters/directory"
+          [queryParams]="{ academicSessionId: session.id }">
+          <i class="fa-solid fa-list" aria-hidden="true"></i> View semester directory
+        </a>
+        @let rows = semesters();
+        @if (rows === null) {
+          <app-alert message="Could not load semesters for this academic session." />
+        } @else {
+          <ng-template #start let-row>{{ row.startDate | date:'mediumDate':'UTC' }}</ng-template>
+          <ng-template #end let-row>{{ row.endDate | date:'mediumDate':'UTC' }}</ng-template>
+          <ng-template #semesterPhase let-row>
+            @let badge = phase(row);
+            <app-status-badge [label]="badge.label" [tone]="badge.tone" />
+          </ng-template>
+          <app-data-table label="Session semesters" [columns]="columns(start, end, semesterPhase)"
+            [rows]="rows ?? []" [rowKey]="semesterKey" [mobileCards]="true"
+            [loading]="rows === undefined" loadingLabel="Loading semesters" emptyLabel="No semesters in this session." />
+        }
+      </app-section-card>
+    } @else {
+      <app-section-card heading="Session information" headingIcon="fa-solid fa-circle-info">
+        <dl class="grid gap-4 text-body sm:grid-cols-2">
+          <div><dt class="text-muted-foreground">Start date</dt><dd>{{ session.startDate | date:'mediumDate':'UTC' }}</dd></div>
+          <div><dt class="text-muted-foreground">End date</dt><dd>{{ session.endDate | date:'mediumDate':'UTC' }}</dd></div>
+        </dl>
+      </app-section-card>
+    }
+  } @else {
+    <app-page-header workspace="ADMIN PORTAL" heading="Academic session details" />
+    @if (session === undefined) {
+      <app-loading-state message="Loading academic session" />
+    } @else {
+      <app-alert [message]="session === 'not-found' ? 'Academic session not found.' : 'Could not load academic session details.'" />
+    }
+  }
+</div>

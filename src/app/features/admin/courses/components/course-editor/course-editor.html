@@ -1,0 +1,40 @@
+<app-form-drawer [heading]="course() ? 'Edit course' : 'Add course'" [subtitle]="course()?.name ?? ''" [busy]="saving()" [showFooter]="true"
+  [opener]="opener()" [focusFallback]="focusFallback()" (dismissed)="dismissed.emit()">
+  <form id="course-editor" class="space-y-5 px-6 py-5" [formGroup]="form" (ngSubmit)="save()">
+    @if (saveError()) { <app-alert [message]="saveError()" /> }
+    <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3 sm:gap-4">
+      <app-form-field inputId="course-name" label="Name">
+        <input id="course-name" class="ui-input w-full" formControlName="name" required maxlength="100" />
+      </app-form-field>
+      <app-form-field inputId="course-code" label="Code">
+        <input id="course-code" class="ui-input w-full" formControlName="code" required maxlength="10" />
+      </app-form-field>
+    </div>
+    <app-form-field inputId="course-credit-units" label="Credit units">
+      <input id="course-credit-units" type="number" min="1" step="1" class="ui-input w-full"
+        formControlName="creditUnits" required />
+    </app-form-field>
+    <app-form-field inputId="course-department" label="Department">
+      <select id="course-department" class="ui-input w-full" formControlName="departmentId" required>
+        <option [ngValue]="0" disabled>Select a department</option>
+        @if (course(); as record) {
+          <option [ngValue]="record.departmentId">{{ record.departmentName }}</option>
+        }
+        @for (department of departments(); track department.id) {
+          @if (department.id !== course()?.departmentId) {
+            <option [ngValue]="department.id">{{ department.name }}</option>
+          }
+        }
+      </select>
+    </app-form-field>
+    @if (departmentOptionsError()) {
+      <app-alert message="Could not load other departments. Reopen the editor to retry." />
+    }
+  </form>
+  <ng-container drawer-footer>
+    <button type="submit" form="course-editor" class="ui-button ui-button-primary"
+      [disabled]="saving() || form.invalid">{{ saving() ? 'Saving...' : course() ? 'Save course' : 'Add course' }}</button>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="saving()"
+      (click)="dismissed.emit()">Cancel</button>
+  </ng-container>
+</app-form-drawer>

@@ -1,0 +1,95 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Academic Sessions" />
+  <app-route-tabs [items]="tabs" />
+  @let records = sessions();
+  @if (records === undefined) {
+    <app-loading-state message="Loading academic sessions" />
+  } @else if (records === null) {
+    <app-alert message="Could not load the academic sessions overview." />
+  } @else {
+    <section aria-label="Academic session totals" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <app-stat-card label="Sessions" icon="fa-solid fa-calendar-days" [value]="records.length" />
+      <app-stat-card label="In progress" icon="fa-solid fa-play" [value]="totals()['In progress']" />
+      <app-stat-card label="Upcoming" icon="fa-solid fa-clock" [value]="totals()['Upcoming']" />
+      <app-stat-card label="Completed" icon="fa-solid fa-check" [value]="totals()['Completed']" />
+    </section>
+    <div class="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+      @let schedule = calendar();
+      <app-section-card [heading]="schedule?.session ? 'Academic calendar (' + schedule?.session?.name + ')' : 'Academic calendar'"
+        headingIcon="fa-solid fa-calendar-days" [tintedHeading]="false">
+        @if (schedule === undefined) {
+          <app-loading-state message="Loading the academic calendar" />
+        } @else if (schedule === null) {
+          <app-alert message="Could not load the current session's semesters." />
+        }
+          <ol class="ml-2 space-y-4 border-l border-border pl-5">
+            @for (semester of schedule?.rows ?? []; track semester.id) {
+              @let status = phase(semester);
+              <li class="calendar-entry recorded relative flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <a [routerLink]="['/admin/semesters', semester.id]" class="font-semibold text-link">{{ semester.name }}</a>
+                  <p class="text-caption text-muted-foreground">{{ semester.startDate | date:'mediumDate':'UTC' }} – {{ semester.endDate | date:'mediumDate':'UTC' }}</p>
+                </div>
+                <app-status-badge [label]="status.label" [tone]="status.tone" />
+              </li>
+            } @empty {
+              @for (milestone of semesterPlaceholders; track milestone) {
+                <li class="calendar-entry relative flex flex-wrap items-start justify-between gap-2">
+                  <span class="text-body font-semibold">{{ milestone }}</span>
+                  <app-status-badge label="No updates" />
+                </li>
+              }
+            }
+            <li class="calendar-entry relative flex flex-wrap items-start justify-between gap-2">
+              <span class="text-body font-semibold">Examinations</span>
+              <app-status-badge label="No updates" />
+            </li>
+            @let next = nextSession();
+            <li class="calendar-entry relative flex flex-wrap items-start justify-between gap-2" [class.recorded]="next">
+              @if (next) {
+                <div>
+                  <a [routerLink]="['/admin/academic-sessions', next.id]" class="font-semibold text-link">Next session starts ({{ next.name }})</a>
+                  <p class="text-caption text-muted-foreground">{{ next.startDate | date:'mediumDate':'UTC' }}</p>
+                </div>
+                <app-status-badge label="Upcoming" tone="warning" />
+              } @else {
+                <span class="text-body font-semibold">Next session starts</span>
+                <app-status-badge label="No updates" />
+              }
+            </li>
+          </ol>
+      </app-section-card>
+      <app-section-card heading="Upcoming dates" headingIcon="fa-solid fa-calendar-week" [tintedHeading]="false">
+          <ul class="divide-y divide-border">
+            @for (event of upcoming(); track event.label + event.id) {
+              <li class="flex flex-wrap items-start justify-between gap-2 py-2">
+                <div class="flex items-start gap-3">
+                  <i [class]="event.icon + ' mt-1 text-link'" aria-hidden="true"></i>
+                  <div>
+                  <a [routerLink]="['/admin/academic-sessions', event.id]" class="font-semibold text-link">{{ event.label }}</a>
+                  <p class="text-caption text-muted-foreground">{{ event.date | date:'mediumDate':'UTC' }}</p>
+                  </div>
+                </div>
+                <app-status-badge label="Upcoming" tone="warning" />
+              </li>
+            } @empty {
+              @for (milestone of upcomingPlaceholders; track milestone.label) {
+                <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span class="inline-flex items-center gap-3 text-body font-semibold">
+                    <i [class]="milestone.icon + ' text-link'" aria-hidden="true"></i>{{ milestone.label }}
+                  </span>
+                  <app-status-badge label="No updates" />
+                </li>
+              }
+            }
+            <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span class="inline-flex items-center gap-3 text-body font-semibold">
+                <i class="fa-solid fa-clipboard-list text-link" aria-hidden="true"></i> Examinations
+              </span>
+              <app-status-badge label="No updates" />
+            </li>
+          </ul>
+      </app-section-card>
+    </div>
+  }
+</div>

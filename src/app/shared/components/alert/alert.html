@@ -1,0 +1,7 @@
+<div
+  class="alert text-body"
+  [class.success]="variant() === 'success'"
+  [attr.role]="variant() === 'error' ? 'alert' : 'status'"
+>
+  {{ message() }}
+</div>

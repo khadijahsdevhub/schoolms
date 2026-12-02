@@ -1,0 +1,130 @@
+:host {
+  display: block;
+}
+.mobile-label {
+  display: none;
+}
+
+@media (width < 64rem) {
+  .mobile-cards {
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+
+    th,
+    td {
+      padding: 0.375rem 0.5rem;
+    }
+
+    .ui-button {
+      padding-inline: 0.5rem;
+      font-size: inherit;
+    }
+  }
+}
+
+@media (width < 40rem) {
+  .mobile-cards,
+  .mobile-cards thead,
+  .mobile-cards tbody,
+  .mobile-cards tr,
+  .mobile-cards th,
+  .mobile-cards td {
+    display: block;
+  }
+
+  .mobile-cards thead tr {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .mobile-cards thead {
+    margin-bottom: 0.75rem;
+    border-radius: var(--radius-control);
+  }
+
+  .mobile-cards thead th {
+    padding: 0;
+  }
+
+  .mobile-cards thead th:not(:has(button)),
+  .mobile-cards .hidden-on-mobile {
+    display: none;
+  }
+
+  .mobile-cards tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .mobile-cards tbody > tr {
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-subtle);
+  }
+
+  .mobile-cards tbody th,
+  .mobile-cards tbody td {
+    padding: 0.25rem 0;
+  }
+
+  .mobile-cards tbody th {
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .mobile-cards .record-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .mobile-cards .record-value {
+    color: var(--color-text);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-cards .record-actions > div {
+    justify-content: flex-start;
+    gap: 0.25rem;
+  }
+
+  .mobile-cards .record-field .mobile-label {
+    display: block;
+    color: var(--color-muted-foreground);
+    font-size: var(--text-caption);
+  }
+}
+
+.inline-actions-mobile {
+  display: none;
+}
+
+.row-action-menu {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  min-width: 9rem;
+  margin: 0;
+
+  @supports (position-area: bottom span-left) {
+    inset: auto;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block;
+  }
+}
+
+@media (width < 40rem) {
+  .mobile-cards tbody {
+    padding-inline: 0.375rem;
+  }
+
+  .mobile-cards .inline-actions-mobile {
+    display: flex;
+  }
+
+  .mobile-cards .desktop-menu-trigger,
+  .mobile-cards .row-action-menu {
+    display: none;
+  }
+}

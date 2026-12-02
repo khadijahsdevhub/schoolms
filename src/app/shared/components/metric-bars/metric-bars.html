@@ -1,0 +1,34 @@
+@if (items().length) {
+  <figure class="space-y-2" [attr.aria-label]="axisLabel() || null">
+    <ul>
+      @for (item of visibleItems(); track $index) {
+        <li class="chart-row">
+          <span class="min-w-0 break-words text-body">{{ item.label }}</span>
+          <div class="plot" aria-hidden="true">
+            <div class="bar" [style.width.%]="item.value / max() * 100"></div>
+          </div>
+          <span class="text-caption font-semibold tabular-nums">{{ item.value }}</span>
+        </li>
+      }
+    </ul>
+    <div class="chart-row" aria-hidden="true">
+      <span></span>
+      <div class="axis flex justify-between text-caption text-muted-foreground">
+        @for (tick of ticks(); track tick) { <span>{{ tick }}</span> }
+      </div>
+    </div>
+    @if (axisLabel()) {
+      <figcaption class="text-center text-caption text-muted-foreground">{{ axisLabel() }}</figcaption>
+    }
+  </figure>
+  @if (canExpand()) {
+    <div class="flex justify-end pt-2">
+      <button type="button" class="ui-button ui-button-quiet font-semibold text-link"
+        [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+        {{ expanded() ? 'Show less' : 'See more' }}
+      </button>
+    </div>
+  }
+} @else {
+  <p class="text-body text-muted-foreground">No records to display.</p>
+}

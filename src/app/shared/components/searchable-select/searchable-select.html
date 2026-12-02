@@ -1,0 +1,25 @@
+<div class="space-y-1">
+  <p class="text-body font-semibold">{{ label() }}</p>
+  <button #trigger type="button" class="ui-input flex w-full items-center justify-between gap-2 text-start"
+    [disabled]="disabled()" [attr.popovertarget]="menuId" [attr.aria-label]="label() + ': ' + (selected()?.label ?? placeholder())"
+    (click)="search.set('')">
+    <span class="truncate">{{ selected()?.label ?? placeholder() }}</span>
+    <i class="fa-solid fa-chevron-down shrink-0" aria-hidden="true"></i>
+  </button>
+  <div #menu [id]="menuId" popover="auto" role="group" [attr.aria-label]="label() + ' options'"
+    class="select-options space-y-2 rounded-card border border-border bg-surface p-3 text-text shadow-panel">
+    <input #query type="search" class="ui-input w-full" autofocus [placeholder]="searchPlaceholder()"
+      [attr.aria-label]="searchPlaceholder()" [value]="search()" (input)="search.set(query.value)" />
+    <ul class="max-h-64 overflow-auto">
+      @for (option of matches(); track option.id) {
+        <li>
+          <button type="button" class="block w-full rounded-control px-3 py-2 text-start hover:bg-primary-tint focus-visible:bg-primary-tint"
+            [class.font-semibold]="option.id === selectedId()" [attr.aria-pressed]="option.id === selectedId()"
+            (click)="select(option.id, menu, trigger)">{{ option.label }}</button>
+        </li>
+      } @empty {
+        <li class="p-2 text-body text-muted-foreground">No matching options.</li>
+      }
+    </ul>
+  </div>
+</div>

@@ -1,0 +1,117 @@
+<aside class="sidebar flex h-full flex-col text-white">
+  <!-- Branding -->
+  <div
+    class="flex h-20 shrink-0 items-center border-b border-white/10"
+    [class.justify-center]="collapsed()"
+    [class.px-6]="!collapsed()"
+  >
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-primary">
+        <i class="fa-solid fa-graduation-cap"></i>
+      </div>
+
+      @if (!collapsed()) {
+        <div>
+          <p class="text-h2 font-bold tracking-tight">Campus<span class="text-accent">Flow</span></p>
+
+          <p class="text-caption text-slate-400">School Management</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Portal Name -->
+  @if (!collapsed()) {
+    <div class="px-6 pb-3 pt-7">
+      <p class="text-caption font-semibold uppercase tracking-wider text-slate-400">
+        {{ portalName() }} Portal
+      </p>
+    </div>
+  }
+
+  <!-- Navigation -->
+  <nav class="flex-1 overflow-y-auto px-3 py-5" aria-label="Portal navigation">
+    @for (group of navigationGroups(); track group.title) {
+      <div class="mb-5">
+        @if (!collapsed()) {
+          <p class="mb-2 px-4 text-caption font-semibold uppercase tracking-wider text-slate-400">
+            {{ group.title }}
+          </p>
+        } @else {
+          <div class="mx-3 my-4 border-t border-white/15"></div>
+        }
+
+        <div class="space-y-1">
+          @for (item of group.items; track item.route) {
+            @if (item.enabled) {
+              <a
+                [routerLink]="item.route"
+                [class.sidebar-link-active]="active(item)"
+                [attr.aria-current]="active(item) ? 'page' : null"
+                [attr.title]="collapsed() ? item.label : null"
+                [attr.aria-label]="collapsed() ? item.label : null"
+                (click)="navigationSelected.emit()"
+                class="sidebar-link flex min-h-control items-center rounded-card px-4 py-3 text-body font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+                [class.justify-center]="collapsed()"
+                [class.gap-3]="!collapsed()"
+              >
+                <i [class]="item.icon" class="w-5 shrink-0 text-center" aria-hidden="true"></i>
+
+                @if (!collapsed()) {
+                  <span class="truncate">
+                    {{ item.label }}
+                  </span>
+                }
+              </a>
+            } @else {
+              <div
+                class="flex min-h-control cursor-not-allowed items-center rounded-card px-4 py-3 text-body text-slate-500"
+                [class.justify-center]="collapsed()"
+                [class.gap-3]="!collapsed()"
+                [attr.title]="item.label + ' — Coming soon'"
+                [attr.aria-label]="item.label + ' — Coming soon'"
+              >
+                <i [class]="item.icon" class="w-5 shrink-0 text-center" aria-hidden="true"></i>
+
+                @if (!collapsed()) {
+                  <span class="flex-1 truncate">
+                    {{ item.label }}
+                  </span>
+
+                  <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  </nav>
+
+  <!-- Collapse Toggle -->
+  @if (showCollapseButton()) {
+    <div class="border-t border-white/10 p-3">
+      <button
+        type="button"
+        class="flex w-full items-center rounded-card px-4 py-3 text-body text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+        [class.justify-center]="collapsed()"
+        [class.gap-3]="!collapsed()"
+        [class.px-0]="collapsed()"
+        [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        [attr.aria-expanded]="!collapsed()"
+        (click)="collapseClicked.emit()"
+      >
+        <i
+          class="fa-solid"
+          [class.fa-chevron-right]="collapsed()"
+          [class.fa-chevron-left]="!collapsed()"
+          aria-hidden="true"
+        ></i>
+        @if (!collapsed()) {
+          <span>Collapse sidebar</span>
+        }
+      </button>
+    </div>
+  }
+
+</aside>

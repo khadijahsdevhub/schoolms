@@ -1,0 +1,5 @@
+<label class="mb-1 block text-body font-semibold" [attr.for]="inputId()">{{ label() }}</label>
+<ng-content />
+@if (error()) {
+  <p class="mt-2 text-caption text-danger-foreground" [id]="inputId() + '-error'">{{ error() }}</p>
+}

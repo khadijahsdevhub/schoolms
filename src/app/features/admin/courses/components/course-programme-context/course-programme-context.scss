@@ -1,0 +1,13 @@
+.programme-picker {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  width: min(24rem, calc(100% - 2rem));
+  margin: 0;
+
+  @supports (width: anchor-size(width)) {
+    inset: auto;
+    width: anchor-size(width);
+    position-area: bottom;
+    position-try-fallbacks: flip-block;
+  }
+}

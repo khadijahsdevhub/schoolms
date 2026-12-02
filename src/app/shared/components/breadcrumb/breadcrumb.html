@@ -1,0 +1,11 @@
+<nav aria-label="Current location" class="flex flex-wrap items-center gap-x-1 text-body">
+  @for (item of items(); track $index; let first = $first, last = $last) {
+    @if (!first) { <span class="text-muted-foreground" aria-hidden="true">&ngsp;/&ngsp;</span> }
+    @if (item.link && !last) {
+      <a class="font-semibold text-link" [routerLink]="item.link">{{ item.label }}</a>
+    } @else {
+      <span [class.font-semibold]="last" [class.text-muted-foreground]="!last"
+        [attr.aria-current]="last ? 'page' : null">{{ item.label }}</span>
+    }
+  }
+</nav>

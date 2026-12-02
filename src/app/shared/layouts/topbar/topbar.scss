@@ -1,0 +1,38 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: block;
+}
+
+.account-trigger {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+.account-dropdown {
+  max-width: calc(100vw - 2rem);
+}
+
+.account-action {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--radius-control);
+  min-height: var(--spacing-control);
+  padding-inline: 0.75rem;
+  text-align: left;
+
+  &:hover {
+    background-color: var(--color-subtle);
+  }
+
+  i {
+    width: 1rem;
+    text-align: center;
+  }
+}

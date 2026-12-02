@@ -1,0 +1,44 @@
+<nav
+  [attr.aria-label]="label()"
+  class="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4"
+>
+  <p role="status" class="text-body text-muted-foreground">
+    {{ firstRecord() }}&ndash;{{ lastRecord() }} of {{ total() }} records
+  </p>
+  <div class="flex flex-wrap items-center gap-2">
+    @if (pageSizes().length) {
+      <label class="flex items-center gap-2 text-body">
+        Rows per page
+        <select
+          #size
+          class="ui-input"
+          [disabled]="disabled()"
+          (change)="pageSizeChange.emit(+size.value)"
+        >
+          @for (option of pageSizes(); track option) {
+            <option [value]="option" [selected]="option === pageSize()">{{ option }}</option>
+          }
+        </select>
+      </label>
+    }
+    <button
+      type="button"
+      class="ui-button ui-button-quiet"
+      aria-label="Previous page"
+      [disabled]="disabled() || page() <= 1"
+      (click)="pageChange.emit(page() - 1)"
+    >
+      <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+    </button>
+    <span class="text-body" aria-current="page">Page {{ page() }} of {{ lastPage() }}</span>
+    <button
+      type="button"
+      class="ui-button ui-button-quiet"
+      aria-label="Next page"
+      [disabled]="disabled() || page() >= lastPage()"
+      (click)="pageChange.emit(page() + 1)"
+    >
+      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</nav>

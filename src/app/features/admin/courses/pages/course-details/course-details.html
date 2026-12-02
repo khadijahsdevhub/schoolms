@@ -1,0 +1,120 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  @let state = result();
+  @if (state && state !== 'not-found' && state !== 'error') {
+    <app-page-header workspace="ADMIN PORTAL" [heading]="state.course.name">
+      <div heading-metadata class="mt-2 flex flex-wrap items-center gap-2 text-body text-muted-foreground">
+        <span class="font-semibold">{{ state.course.code }}</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>{{ state.course.creditUnits }} credit units</span>
+        <span aria-hidden="true">&middot;</span>
+        <a [routerLink]="['/admin/departments', state.course.departmentId]"
+          class="font-semibold text-link">{{ state.course.departmentName }}</a>
+        @if (state.course.facultyId && state.course.facultyName) {
+          <span aria-hidden="true">&middot;</span>
+          <a [routerLink]="['/admin/faculties', state.course.facultyId]"
+            class="font-semibold text-link">{{ state.course.facultyName }}</a>
+        }
+      </div>
+      <button #editButton type="button" class="ui-button ui-button-primary" (click)="openEditor(editButton)">
+        <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit course
+      </button>
+    </app-page-header>
+    @if (editOpener(); as opener) {
+      <app-course-editor [course]="state.course" [opener]="opener"
+        [departments]="departments() ?? []"
+        [departmentOptionsError]="departments() === null"
+        (saved)="onSaved()" (dismissed)="editOpener.set(undefined)" />
+    }
+    <app-route-tabs [items]="views(state.course.id)" variant="buttons" />
+    @if (offeringsView()) {
+      <app-section-card heading="Course offerings" headingIcon="fa-solid fa-calendar">
+        <a section-actions routerLink="/admin/course-offerings" [queryParams]="{ courseId: state.course.id }"
+          class="text-body font-semibold text-link">Open offerings directory</a>
+        @let offerings = offeringPage();
+        @if (offerings === null) {
+          <app-alert message="Could not load offerings for this course." />
+        } @else {
+          <app-data-table label="Course offerings" [columns]="offeringColumns" [rows]="offerings?.courseOfferings ?? []"
+            [rowKey]="offeringKey" [mobileCards]="true" [loading]="offerings === undefined" loadingLabel="Loading course offerings"
+            emptyLabel="This course has no offerings." />
+          @if (offerings && offerings.totalPages > 1) {
+            <app-pagination label="Course offerings pagination" [page]="offerings.page" [pageSize]="offerings.pageSize"
+              [total]="offerings.totalCount" [totalPages]="offerings.totalPages" (pageChange)="changeOfferingPage($event)" />
+          }
+        }
+      </app-section-card>
+    } @else {
+    @if (!placementsView()) {
+      <app-section-card heading="Course information" headingIcon="fa-solid fa-circle-info">
+        <dl class="course-information divide-y divide-border text-body">
+          <div class="gap-x-4 gap-y-1 py-2">
+            <dt>Course code</dt>
+            <dd class="font-bold">{{ state.course.code }}</dd>
+          </div>
+          <div class="gap-x-4 gap-y-1 py-2">
+            <dt>Course title</dt>
+            <dd>{{ state.course.name }}</dd>
+          </div>
+          <div class="gap-x-4 gap-y-1 py-2">
+            <dt>Credit units</dt>
+            <dd>{{ state.course.creditUnits }}</dd>
+          </div>
+          <div class="gap-x-4 gap-y-1 py-2">
+            <dt>Owning department</dt>
+            <dd>
+              <a [routerLink]="['/admin/departments', state.course.departmentId]"
+                class="text-link">{{ state.course.departmentName }}</a>
+            </dd>
+          </div>
+        </dl>
+      </app-section-card>
+    }
+    <div class="grid items-start gap-6" [class.lg:grid-cols-2]="!placementsView()">
+    <app-section-card heading="Programme placements" headingIcon="fa-solid fa-layer-group">
+      @if (!placementsView()) {
+        <a section-actions [routerLink]="['/admin/courses', state.course.id]" [queryParams]="{ view: 'placements' }"
+          class="text-body font-semibold text-link">View all placements</a>
+      }
+      @if (state.placements === null) {
+        <app-alert message="Could not load curriculum placements for this course." />
+      } @else {
+        <ng-template #programmeLink let-placement>
+          <a [routerLink]="['/admin/programmes', placement.programmeId]" [queryParams]="{ view: 'curriculum' }"
+            class="font-semibold text-link">{{ placement.title }}</a>
+        </ng-template>
+        <app-data-table label="Programme placements" [columns]="placementColumns(programmeLink)"
+          [rows]="placementsView() ? state.placements : state.placements.slice(0, 3)" [rowKey]="placementKey"
+          [mobileCards]="true" emptyLabel="This course has no curriculum placements." />
+      }
+    </app-section-card>
+    @if (!placementsView()) {
+      <app-section-card heading="Recent offerings" headingIcon="fa-solid fa-calendar">
+        <a section-actions routerLink="/admin/course-offerings" [queryParams]="{ courseId: state.course.id }"
+          class="text-body font-semibold text-link">View offerings</a>
+        @if (recentOfferings() === null) {
+          <app-alert message="Could not load recent offerings for this course." />
+        } @else {
+          <app-data-table label="Recent offerings" [columns]="offeringColumns"
+            [rows]="recentOfferings() ?? []" [rowKey]="offeringKey" [mobileCards]="true"
+            [loading]="recentOfferings() === undefined" loadingLabel="Loading recent offerings"
+            emptyLabel="This course has no offerings." />
+        }
+      </app-section-card>
+    }
+    </div>
+    @if (!placementsView()) {
+      <app-section-card heading="Related information">
+        <app-status-badge section-actions label="Coming Soon" tone="warning" />
+        <p class="text-body text-muted-foreground">Course activity will appear here when available.</p>
+      </app-section-card>
+    }
+    }
+  } @else {
+    <app-page-header workspace="ADMIN PORTAL" heading="Course details" />
+    @if (state === undefined) {
+      <app-loading-state message="Loading course details" />
+    } @else {
+      <app-alert [message]="state === 'not-found' ? 'Course not found.' : 'Could not load course details.'" />
+    }
+  }
+</div>

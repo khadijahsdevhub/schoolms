@@ -1,0 +1,36 @@
+<app-form-drawer [heading]="department() ? 'Edit department' : 'Add department'" [subtitle]="department()?.name ?? ''" [busy]="saving()" [showFooter]="true"
+  [opener]="opener()" [focusFallback]="focusFallback()" (dismissed)="dismissed.emit()">
+  <form id="department-editor" class="space-y-5 px-6 py-5" [formGroup]="form" (ngSubmit)="save()">
+    @if (saveError()) { <app-alert [message]="saveError()" /> }
+    <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3 sm:gap-4">
+      <app-form-field inputId="department-name" label="Name">
+        <input id="department-name" class="ui-input w-full" formControlName="name" required maxlength="100" />
+      </app-form-field>
+      <app-form-field inputId="department-code" label="Code">
+        <input id="department-code" class="ui-input w-full" formControlName="code" required maxlength="10" />
+      </app-form-field>
+    </div>
+    <app-form-field inputId="department-faculty" label="Faculty">
+      <select id="department-faculty" class="ui-input w-full" formControlName="facultyId" required>
+        <option [ngValue]="0" disabled>Select a faculty</option>
+        @if (department(); as record) {
+          <option [ngValue]="record.facultyId">{{ record.facultyName }}</option>
+        }
+        @for (faculty of (faculties() ?? []); track faculty.id) {
+          @if (faculty.id !== department()?.facultyId) {
+            <option [ngValue]="faculty.id">{{ faculty.name }}</option>
+          }
+        }
+      </select>
+      @if (faculties() === null) {
+        <p class="mt-2 text-caption text-muted-foreground">Could not load faculty options.</p>
+      }
+    </app-form-field>
+  </form>
+  <ng-container drawer-footer>
+    <button type="submit" form="department-editor" class="ui-button ui-button-primary"
+      [disabled]="saving() || form.invalid">{{ saving() ? 'Saving...' : department() ? 'Save department' : 'Add department' }}</button>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="saving()"
+      (click)="dismissed.emit()">Cancel</button>
+  </ng-container>
+</app-form-drawer>

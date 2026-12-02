@@ -1,0 +1,12 @@
+.selection-panel {
+  min-inline-size: 12rem;
+}
+
+@media (min-width: 40rem) {
+  .selection-panel {
+    position: absolute;
+    inset-inline-end: 0;
+    z-index: 10;
+    inline-size: max(100%, 14rem);
+  }
+}

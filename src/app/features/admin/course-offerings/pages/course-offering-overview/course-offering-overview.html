@@ -1,0 +1,75 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Course Offerings"
+    description="Review scheduled course offerings by academic session and semester." />
+  <app-route-tabs [items]="tabs()" [ignoreQueryParams]="true" />
+
+  <fieldset class="grid gap-4 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-3">
+    <legend class="sr-only">Course offering overview filters</legend>
+    <label class="grid min-w-0 gap-2 text-body font-medium">
+      Academic session
+      <select #session class="ui-input w-full" [disabled]="!sessions()" (change)="selectSession(session.value)">
+        <option value="">All academic sessions</option>
+        @for (option of sessions() ?? []; track option.id) {
+          <option [value]="option.id">{{ option.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="grid min-w-0 gap-2 text-body font-medium">
+      Semester
+      <select #semester class="ui-input w-full" [disabled]="!semesters()" (change)="selectSemester(semester.value)">
+        <option value="" [selected]="!scope().semesterId">All semesters</option>
+        @for (option of visibleSemesters(); track option.id) {
+          <option [value]="option.id" [selected]="scope().semesterId === option.id">
+            {{ option.name }}{{ scope().academicSessionId ? '' : ' · ' + option.academicSessionName }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="grid min-w-0 gap-2 text-body font-medium">
+      Department
+      <select #department class="ui-input w-full" [disabled]="!departments()" (change)="selectDepartment(department.value)">
+        <option value="">All departments</option>
+        @for (option of departments() ?? []; track option.id) {
+          <option [value]="option.id">{{ option.name }}</option>
+        }
+      </select>
+    </label>
+  </fieldset>
+
+  @if (sessions() === null || semesters() === null) {
+    <app-alert message="Could not load academic session and semester options." />
+  }
+  @if (departments() === null) { <app-alert message="Could not load department options." /> }
+  @let result = overview();
+  @if (result === undefined) {
+    <app-loading-state message="Loading course offerings overview" />
+  } @else if (result === null) {
+    <div class="space-y-3">
+      <app-alert message="Could not load the course offerings overview." />
+      <button type="button" class="ui-button ui-button-secondary" (click)="retry()">Retry</button>
+    </div>
+  } @else {
+
+    <section aria-label="Course offering totals" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <app-stat-card label="Course offerings" icon="fa-solid fa-layer-group" [value]="result.totals.offeringCount" />
+      <app-stat-card label="Courses offered" icon="fa-solid fa-book-open" [value]="result.totals.distinctCourseCount" />
+      <app-stat-card label="Assigned instructors" icon="fa-solid fa-users" [value]="result.totals.distinctTeacherCount" />
+      <app-stat-card label="Active enrollments" icon="fa-solid fa-graduation-cap" [value]="result.totals.activeEnrollmentCount" />
+    </section>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      <app-section-card heading="Offerings by department" headingIcon="fa-solid fa-layer-group">
+        <app-metric-bars [items]="offeringsByDepartment()" axisLabel="Number of offerings" [previewLimit]="4" />
+      </app-section-card>
+      <app-section-card heading="Enrollments by department" headingIcon="fa-solid fa-graduation-cap">
+        <app-metric-bars [items]="enrollmentsByDepartment()" axisLabel="Number of active enrollments" [previewLimit]="4" />
+      </app-section-card>
+    </div>
+  }
+
+  <div class="flex justify-end">
+    <a class="ui-button ui-button-outline" routerLink="/admin/course-offerings" [queryParams]="directoryScope()">
+      <i class="fa-solid fa-list" aria-hidden="true"></i> View directory
+    </a>
+  </div>
+</div>

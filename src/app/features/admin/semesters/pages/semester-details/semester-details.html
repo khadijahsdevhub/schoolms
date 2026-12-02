@@ -1,0 +1,110 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  @let semester = result();
+  @if (semester && typeof semester !== 'string') {
+    @let status = phase(semester);
+    <app-page-header workspace="ADMIN PORTAL" [heading]="semester.name">
+      <div class="flex flex-wrap gap-2">
+        <button #editButton type="button" class="ui-button ui-button-primary" [disabled]="!!editOpener()"
+          (click)="editOpener.set(editButton)">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit semester
+        </button>
+        <a class="ui-button ui-button-secondary" routerLink="/admin/course-offerings"
+          [queryParams]="{ mode: 'semester', semesterId: semester.id, academicSessionId: semester.academicSessionId }">
+          <i class="fa-solid fa-list" aria-hidden="true"></i> View offerings
+        </a>
+      </div>
+      <app-status-badge heading-badge [label]="status.label" [tone]="status.tone" />
+      <p heading-metadata class="mt-2 text-body text-muted-foreground">
+        Academic session
+        <a [routerLink]="['/admin/academic-sessions', semester.academicSessionId]" class="font-semibold text-link">{{ semester.academicSessionName }}</a>
+      </p>
+    </app-page-header>
+    @if (editOpener(); as opener) {
+      @let sessions = editorSessions();
+      @if (sessions === undefined) {
+        <app-loading-state message="Loading academic sessions" [compact]="true" />
+      } @else if (sessions === null || !sessions.length) {
+        <app-alert message="Could not load academic sessions for editing." />
+        <button type="button" class="ui-button ui-button-secondary" (click)="editOpener.set(undefined)">Close</button>
+      } @else {
+        <app-semester-create [semester]="semester" [sessions]="sessions" [opener]="opener"
+          (saved)="onSaved($event)" (dismissed)="editOpener.set(undefined)" />
+      }
+    }
+    <app-route-tabs [items]="tabs(semester.id)" />
+    @if (showingOfferings()) {
+      <app-section-card heading="Course offerings" headingIcon="fa-solid fa-graduation-cap">
+        @let selected = filters();
+        @let lookups = options();
+        <div class="flex flex-wrap items-end gap-3">
+          <input #search type="search" class="ui-input min-w-0 flex-1 basis-64"
+            aria-label="Search by course, teacher or department" placeholder="Search courses, teachers or departments…"
+            [value]="selected.searchTerm" (input)="setFilter('searchTerm', search.value)" />
+          <label class="grid min-w-0 gap-1 text-body">
+            Department
+            <select #department class="ui-input w-full" [disabled]="!lookups?.departments" (change)="setFilter('departmentId', department.value)">
+              <option value="" [selected]="!selected.departmentId">All departments</option>
+              @for (item of lookups?.departments ?? []; track item.id) {
+                <option [value]="item.id" [selected]="selected.departmentId === item.id">{{ item.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="grid min-w-0 gap-1 text-body">
+            Programme
+            <select #programme class="ui-input w-full" [disabled]="!lookups?.programmes" (change)="setFilter('programmeId', programme.value)">
+              <option value="" [selected]="!selected.programmeId">All programmes</option>
+              @for (item of lookups?.programmes ?? []; track item.id) {
+                <option [value]="item.id" [selected]="selected.programmeId === item.id">{{ item.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="grid min-w-0 gap-1 text-body">
+            Assigned teacher
+            <select #teacher class="ui-input w-full" [disabled]="!lookups?.teachers" (change)="setFilter('teacherId', teacher.value)">
+              <option value="" [selected]="!selected.teacherId">All teachers</option>
+              @for (item of lookups?.teachers ?? []; track item.id) {
+                <option [value]="item.id" [selected]="selected.teacherId === item.id">{{ item.firstName }} {{ item.lastName }}</option>
+              }
+            </select>
+          </label>
+          @if (selected.searchTerm || selected.departmentId || selected.programmeId || selected.teacherId) {
+            <button type="button" class="ui-button ui-button-quiet" (click)="clearFilters()">Clear filters</button>
+          }
+        </div>
+        @if (lookups && (!lookups.departments || !lookups.programmes || !lookups.teachers)) {
+          <app-alert message="Some filter options could not be loaded." />
+        }
+        @let page = offerings();
+        @if (page === null) {
+          <app-alert message="Could not load course offerings for this semester." />
+        } @else {
+          <app-data-table label="Semester course offerings" [columns]="columns" [rows]="page?.courseOfferings ?? []"
+            [rowKey]="rowKey" [mobileCards]="true" [loading]="page === undefined"
+            [sort]="{ key: selected.sortBy, descending: selected.sortDescending }" (sortSelected)="sort($event)"
+            loadingLabel="Loading course offerings" emptyLabel="No course offerings match the current filters." />
+          @if (page && page.totalPages > 1) {
+            <app-pagination label="Semester course offerings pagination" [page]="page.page"
+              [pageSize]="page.pageSize" [total]="page.totalCount" [totalPages]="page.totalPages" (pageChange)="changePage($event)" />
+          }
+        }
+      </app-section-card>
+    } @else {
+    <app-section-card heading="Semester information" headingIcon="fa-solid fa-calendar-days">
+      <dl class="grid gap-4 text-body sm:grid-cols-2">
+        <div><dt class="text-muted-foreground">Semester dates</dt><dd>{{ semester.startDate | date:'mediumDate':'UTC' }} – {{ semester.endDate | date:'mediumDate':'UTC' }}</dd></div>
+        <div><dt class="text-muted-foreground">Enrollment window</dt><dd>{{ semester.enrollmentStartDate | date:'mediumDate':'UTC' }} – {{ semester.enrollmentEndDate | date:'mediumDate':'UTC' }}</dd></div>
+        <div><dt class="text-muted-foreground">Curriculum semester position</dt>
+          <dd>{{ semester.semesterPosition === 1 ? 'First semester' : semester.semesterPosition === 2 ? 'Second semester' : 'Unassigned' }}</dd>
+        </div>
+      </dl>
+    </app-section-card>
+    }
+  } @else {
+    <app-page-header workspace="ADMIN PORTAL" heading="Semester details" />
+    @if (semester === undefined) {
+      <app-loading-state message="Loading semester details" />
+    } @else {
+      <app-alert [message]="semester === 'not-found' ? 'Semester not found.' : 'Could not load semester details.'" />
+    }
+  }
+</div>

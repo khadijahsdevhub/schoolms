@@ -1,0 +1,80 @@
+<div class="mx-auto max-w-7xl space-y-5">
+  <app-page-header workspace="ADMIN PORTAL" heading="Courses">
+    <button #addButton [hidden]="programmeMode()" type="button" class="ui-button ui-button-primary" (click)="openCreate(addButton)">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> Add course
+    </button>
+  </app-page-header>
+  <app-route-tabs [items]="views" [ignoreQueryParams]="true" />
+  @if (editing(); as record) {
+    <app-course-editor [course]="record === 'new' ? null : record" [departments]="departments() ?? []"
+      [initialDepartment]="departmentId()" [opener]="opener" [focusFallback]="addButton"
+      (saved)="editing.set(null); changePage(1)" (dismissed)="editing.set(null)" />
+  }
+  @if (pendingDelete() || deleteError()) {
+    <app-confirm-dialog [heading]="deleteError() ? 'Could not delete course' : 'Delete course'"
+      [message]="deleteError() || 'Delete ' + pendingDelete()?.name + '? This action cannot be undone.'"
+      [cancelLabel]="deleteError() ? 'Close' : 'Cancel'" confirmLabel="Delete course"
+      [destructive]="true" [busy]="deleting()" [dismissOnly]="!!deleteError()" [focusFallback]="addButton"
+      (confirmed)="deleteCourse()" (cancelled)="pendingDelete.set(null); deleteError.set('')" />
+  }
+  <fieldset class="grid gap-3 sm:grid-cols-2">
+    <legend class="sr-only">Browse courses</legend>
+    <label class="flex cursor-pointer items-start gap-3 rounded-card border border-border bg-surface p-4"
+      [class.bg-primary-tint]="!programmeMode()">
+      <input type="radio" name="course-directory-mode" [checked]="!programmeMode()" (change)="programmeMode.set(false)" />
+      <span><strong class="block text-body">Course catalogue</strong>
+        <span class="text-caption text-muted-foreground">Browse courses across the school.</span></span>
+    </label>
+    <label class="flex cursor-pointer items-start gap-3 rounded-card border border-border bg-surface p-4"
+      [class.bg-primary-tint]="programmeMode()">
+      <input type="radio" name="course-directory-mode" [checked]="programmeMode()" (change)="programmeMode.set(true)" />
+      <span><strong class="block text-body">Programme context</strong>
+        <span class="text-caption text-muted-foreground">Browse courses by programme, level, and semester.</span></span>
+    </label>
+  </fieldset>
+  @if (programmeMode()) {
+    <app-course-programme-context [departments]="departments() ?? []" />
+  } @else {
+    <app-section-card heading="Course directory">
+      <div section-actions class="flex flex-1 flex-wrap items-center justify-end gap-3">
+        <input #search type="search" class="ui-input min-w-0 flex-[1_1_12rem] rounded-card"
+          placeholder="Search courses..." aria-label="Search courses by name or code"
+          (input)="applySearch(search.value)" />
+        <app-checkbox-multi-select #facultyFilter label="faculties"
+          [options]="faculties()" [selectedIds]="facultyIds()"
+          [loading]="departments() === undefined" [loadFailed]="departments() === null"
+          (selectionChange)="selectFaculties($event)" />
+        <app-checkbox-multi-select #departmentFilter label="departments" entity="department" entities="departments"
+          [options]="departmentOptions()" [selectedIds]="departmentIds()"
+          [loading]="departments() === undefined" [loadFailed]="departments() === null"
+          (selectionChange)="selectDepartments($event)" />
+        <button type="button" class="ui-button ui-button-secondary" [disabled]="!rows().length" (click)="exportCsv()">
+          <i class="fa-solid fa-download" aria-hidden="true"></i> Export CSV
+        </button>
+      </div>
+      @if (departments() === null) {
+        <app-alert message="Could not load departments." />
+      }
+
+      <ng-container [ngTemplateOutlet]="facultyFilter.chipRow() ?? null" />
+      <ng-container [ngTemplateOutlet]="departmentFilter.chipRow() ?? null" />
+      @let page = result();
+      @if (page === null) {
+        <app-alert message="Could not load courses." />
+        <button type="button" class="ui-button ui-button-secondary" (click)="changePage(1)">Retry</button>
+      } @else {
+        <app-data-table label="Course directory" loadingLabel="Loading courses"
+          [columns]="columns" [rows]="rows()" [rowKey]="rowKey"
+          [sort]="sort()" (sortSelected)="sortBy($event)" [loading]="page === undefined"
+          [mobileCards]="true" [desktopActionMenu]="true" [actions]="actions" (actionSelected)="handleAction($event)" emptyLabel="No courses found.">
+          @if (page) {
+            <app-pagination table-footer label="Course pagination" [page]="page.page"
+              [pageSize]="page.pageSize" [total]="page.totalCount" [totalPages]="page.totalPages"
+              [pageSizes]="pageSizes" (pageChange)="changePage($event)"
+              (pageSizeChange)="changePage(1, $event)" />
+          }
+        </app-data-table>
+      }
+    </app-section-card>
+  }
+</div>

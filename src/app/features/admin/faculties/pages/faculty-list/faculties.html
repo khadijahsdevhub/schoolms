@@ -1,0 +1,166 @@
+<div class="mx-auto max-w-7xl space-y-5">
+  <div #focusAnchor tabindex="-1">
+    <app-page-header
+      workspace="ADMIN PORTAL"
+      heading="Faculties"
+      description="Browse and manage faculties in your campus workspace."
+    >
+      <button
+        #addFaculty
+        type="button"
+        class="ui-button ui-button-primary"
+        [disabled]="loading() || loadError() || editing() !== null || pendingDelete() !== null"
+        (click)="openForm('new', addFaculty)"
+      >
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Add faculty
+      </button>
+    </app-page-header>
+  </div>
+
+  <app-route-tabs [items]="views" />
+
+  @if (notice()) {
+    <app-toast [message]="notice()" (dismissed)="notice.set('')" />
+  }
+
+  @if (editing(); as faculty) {
+    <app-form-drawer
+      [heading]="faculty === 'new' ? 'Add faculty' : 'Edit faculty'"
+      [subtitle]="faculty === 'new' ? '' : faculty.name"
+      [busy]="saving()"
+      [showFooter]="true"
+      [opener]="opener"
+      [focusFallback]="focusAnchor"
+      (dismissed)="editing.set(null)"
+    >
+      <app-faculty-form
+        formId="faculty-editor-form"
+        [initialFields]="faculty === 'new' ? null : faculty"
+        [saving]="saving()"
+        [saveError]="saveError()"
+        (submitted)="save($event)"
+      />
+      <ng-container drawer-footer>
+        <button
+          type="submit"
+          form="faculty-editor-form"
+          class="ui-button ui-button-primary"
+          [disabled]="saving()"
+        >
+          {{ saving() ? 'Saving...' : 'Save faculty' }}
+        </button>
+        <button
+          type="button"
+          class="ui-button ui-button-secondary"
+          [disabled]="saving()"
+          (click)="editing.set(null)"
+        >
+          Cancel
+        </button>
+      </ng-container>
+    </app-form-drawer>
+  }
+
+  @let facultyToDelete = pendingDelete();
+  @if (facultyToDelete || deleteError()) {
+    <app-confirm-dialog
+      [heading]="deleteError() ? 'Could not delete faculty' : 'Delete faculty'"
+      [message]="
+        deleteError() || 'Delete ' + facultyToDelete?.name + '? This action cannot be undone.'
+      "
+      confirmLabel="Delete faculty"
+      [cancelLabel]="deleteError() ? 'Close' : 'Cancel'"
+      [destructive]="true"
+      [dismissOnly]="!!deleteError()"
+      [busy]="deleting()"
+      [focusFallback]="focusAnchor"
+      (confirmed)="deleteFaculty()"
+      (cancelled)="pendingDelete.set(null); deleteError.set('')"
+    />
+  }
+
+  <app-section-card class="block px-1 pt-5 pb-6 sm:px-2 sm:pt-6" heading="Faculties directory">
+    <div section-actions class="flex flex-1 flex-wrap items-center justify-end gap-3">
+      <form
+        class="relative min-w-0 flex-[1_1_12rem]"
+        (submit)="applySearch(searchInput.value, $event)"
+      >
+        <input
+          #searchInput
+          type="search"
+          class="ui-input w-full rounded-card pr-12"
+          aria-label="Search faculty by name or code"
+          placeholder="Search faculties..."
+          (search)="!searchInput.value && applySearch('', $event)"
+        />
+        <button
+          type="submit"
+          class="ui-button ui-button-quiet absolute inset-y-0 right-1 my-auto size-control-compact min-h-control-compact"
+          aria-label="Search"
+        >
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        </button>
+      </form>
+      <button
+        type="button"
+        class="ui-button ui-button-secondary"
+        [disabled]="loading() || loadError() || exporting() || !result()?.totalCount"
+        (click)="exportCsv()"
+      >
+        <i class="fa-solid fa-download" aria-hidden="true"></i>
+        {{ exporting() ? 'Exporting...' : 'Export CSV' }}
+      </button>
+    </div>
+    @if (exportError()) {
+      <app-alert [message]="exportError()" />
+    }
+    @if (loadError()) {
+      <div class="flex flex-wrap items-center gap-3">
+        <app-alert [message]="loadError()" />
+        <button
+          type="button"
+          class="ui-button ui-button-quiet min-h-control-compact"
+          (click)="load()"
+        >
+          Retry
+        </button>
+      </div>
+    } @else {
+      <app-data-table
+        label="Faculty list"
+        loadingLabel="Loading faculties"
+        [columns]="columns()"
+        [mobileCards]="true"
+        [desktopActionMenu]="true"
+        [sort]="sort()"
+        (sortSelected)="sortBy($event)"
+        [rows]="rows()"
+        [rowKey]="facultyKey"
+        [actions]="actions"
+        [actionsDisabled]="editing() !== null || pendingDelete() !== null"
+        [loading]="loading()"
+        [emptyLabel]="search() ? 'No matching faculties.' : 'No faculties yet.'"
+        [emptyDescription]="
+          search() ? 'Try a different name or code.' : 'Use Add faculty to create the first one.'
+        "
+        (actionSelected)="selectAction($event)"
+      >
+        <div table-footer>
+          @if (result(); as currentPage) {
+            <app-pagination
+              label="Faculty list pagination"
+              [page]="currentPage.page"
+              [total]="currentPage.totalCount"
+              [pageSize]="currentPage.pageSize"
+              [pageSizes]="pageSizes"
+              [disabled]="loading() || editing() !== null || pendingDelete() !== null"
+              (pageChange)="setPage($event)"
+              (pageSizeChange)="setPageSize($event)"
+            />
+          }
+        </div>
+      </app-data-table>
+    }
+  </app-section-card>
+</div>

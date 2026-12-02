@@ -1,0 +1,15 @@
+.calendar-entry::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(var(--spacing) * -6.5);
+  inset-block-start: 0.25rem;
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.calendar-entry.recorded::before {
+  border-color: var(--color-primary);
+}

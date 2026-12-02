@@ -1,0 +1,34 @@
+:host {
+  --gridline: var(--color-border);
+}
+
+:host-context([data-theme='dark']) {
+  --gridline: color-mix(in srgb, var(--color-border) 40%, transparent);
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.75fr) clamp(4ch, 12%, 8ch);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.plot {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-inline-start: 1px solid var(--gridline);
+  background-image: linear-gradient(to right, transparent calc(100% - 1px), var(--gridline) 0);
+  background-size: 25% 100%;
+}
+
+.bar {
+  height: 1.375rem;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--color-primary);
+}
+
+.axis {
+  border-top: 1px solid var(--gridline);
+  padding-top: 0.25rem;
+}

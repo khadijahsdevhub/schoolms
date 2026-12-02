@@ -1,0 +1,19 @@
+<header class="page-header flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between" [class.featured]="featured()">
+  <div class="min-w-0">
+    @if (workspace()) {
+      <p class="workspace mb-2 text-caption font-medium tracking-wider uppercase">{{ workspaceLabel() }}</p>
+    }
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="text-h1 font-bold tracking-tight">{{ heading() }}</h1>
+      <ng-content select="[heading-badge]" />
+    </div>
+    <ng-content select="[heading-metadata]" />
+    @if (welcome()) {
+      <p class="mt-3 text-body font-semibold">{{ welcome() }}</p>
+    }
+    @if (description()) {
+      <p class="description mt-2 max-w-xl text-body leading-relaxed">{{ description() }}</p>
+    }
+  </div>
+  <ng-content />
+</header>

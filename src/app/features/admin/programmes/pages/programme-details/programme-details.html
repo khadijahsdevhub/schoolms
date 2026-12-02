@@ -1,0 +1,72 @@
+<div #focusAnchor tabindex="-1" class="mx-auto max-w-7xl space-y-5">
+  @let programme = result();
+  @if (programme && programme !== 'not-found' && programme !== 'error') {
+    <app-page-header workspace="ADMIN PORTAL" [heading]="titleFor(programme)">
+      <div heading-metadata class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
+        <span class="font-semibold">{{ programme.code }}</span>
+        <span aria-hidden="true">&middot;</span>
+        <a class="font-semibold text-link"
+          [routerLink]="['/admin/departments', programme.departmentId]">{{ programme.departmentName }}</a>
+        @if (programme.facultyId && programme.facultyName) {
+          <span aria-hidden="true">&middot;</span>
+          <a class="font-semibold text-link"
+            [routerLink]="['/admin/faculties', programme.facultyId]">{{ programme.facultyName }}</a>
+        }
+      </div>
+      @if (view() !== 'curriculum' && view() !== 'students') {
+        <button #editButton type="button" class="ui-button ui-button-primary" (click)="openEditor(editButton)">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit programme
+        </button>
+      }
+    </app-page-header>
+    @if (editing() && view() !== 'curriculum' && view() !== 'students') {
+      <app-programme-editor [programme]="programme" [departments]="departments() ?? []"
+        [opener]="editOpener" [focusFallback]="focusAnchor" (saved)="onSaved()" (dismissed)="editing.set(false)" />
+    }
+    <app-route-tabs [items]="views(programme.id)" variant="buttons" />
+    @if (view() === 'curriculum') {
+      <app-programme-curriculum [programme]="programme" />
+    } @else if (view() === 'students') {
+      <app-programme-students [programme]="programme" (studentAdded)="refreshDetails()" />
+    } @else {
+      <div class="space-y-6 px-1 pt-4 pb-2 sm:px-2 sm:pt-5">
+        <section aria-label="Programme totals" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <app-stat-card label="Students" icon="fa-solid fa-users" [value]="programme.studentCount" />
+          <app-stat-card label="Duration" icon="fa-solid fa-calendar-days"
+            [value]="programme.durationInYears + (programme.durationInYears === 1 ? ' year' : ' years')" />
+          <app-stat-card label="Degree type" icon="fa-solid fa-graduation-cap" [value]="programme.degreeType"
+            [supportingText]="programme.studyType" />
+          <app-stat-card label="Required credit units" icon="fa-solid fa-book-open" [value]="programme.requiredCreditUnits" />
+        </section>
+        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <app-section-card heading="Students by level">
+            <app-metric-bars [items]="studentsByLevel()" axisLabel="Number of students" />
+          </app-section-card>
+          <app-section-card heading="Department">
+            <div class="flex items-center gap-3">
+              <span class="grid size-control-compact shrink-0 place-items-center rounded-control bg-primary-tint text-link">
+                <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+              </span>
+              <p class="break-words text-body font-semibold">{{ programme.departmentName }}</p>
+            </div>
+            <a class="inline-flex items-center gap-2 text-body font-semibold text-link"
+              [routerLink]="['/admin/departments', programme.departmentId]">
+              View department <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </a>
+          </app-section-card>
+        </div>
+        <app-section-card heading="Related information">
+          <app-status-badge section-actions label="Coming Soon" tone="warning" />
+          <p class="text-body text-muted-foreground">Programme activity will appear here when available.</p>
+        </app-section-card>
+      </div>
+    }
+  } @else {
+    <app-page-header workspace="ADMIN PORTAL" heading="Programme details" />
+    @if (programme === undefined) {
+      <app-loading-state message="Loading programme details" />
+    } @else {
+      <app-alert [message]="programme === 'not-found' ? 'Programme not found.' : 'Could not load programme details.'" />
+    }
+  }
+</div>

@@ -1,0 +1,50 @@
+<form class="space-y-4 p-6" [id]="formId()" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <fieldset class="grid gap-4 sm:grid-cols-[2fr_1fr]" [disabled]="saving()">
+    <app-form-field
+      inputId="faculty-name"
+      label="Faculty name"
+      [error]="
+        form.controls.name.touched && form.controls.name.invalid
+          ? 'Enter a name of up to 100 characters.'
+          : ''
+      "
+    >
+      <input
+        id="faculty-name"
+        class="ui-input mt-1 w-full"
+        formControlName="name"
+        required
+        maxlength="100"
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+        [attr.aria-describedby]="
+          form.controls.name.touched && form.controls.name.invalid ? 'faculty-name-error' : null
+        "
+      />
+    </app-form-field>
+    <app-form-field
+      inputId="faculty-code"
+      label="Faculty code"
+      [error]="
+        form.controls.code.touched && form.controls.code.invalid
+          ? 'Enter a code of up to 10 characters.'
+          : ''
+      "
+    >
+      <input
+        id="faculty-code"
+        class="ui-input mt-1 w-full"
+        formControlName="code"
+        required
+        maxlength="10"
+        [attr.aria-invalid]="form.controls.code.touched && form.controls.code.invalid"
+        [attr.aria-describedby]="
+          form.controls.code.touched && form.controls.code.invalid ? 'faculty-code-error' : null
+        "
+      />
+    </app-form-field>
+  </fieldset>
+
+  @if (saveError()) {
+    <app-alert [message]="saveError()" />
+  }
+</form>

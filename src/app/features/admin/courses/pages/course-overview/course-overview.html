@@ -1,0 +1,80 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Courses" description="Review course totals, credit units, and semester offerings." />
+  <app-route-tabs [items]="views()" [ignoreQueryParams]="true" />
+  <div class="space-y-5 pt-2">
+    <fieldset class="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-3">
+      <legend class="sr-only">Course overview filters</legend>
+      <label class="flex min-w-0 flex-col gap-1 text-body font-semibold">
+        Faculty
+        <select #faculty class="ui-input" [disabled]="!departments()" (change)="selectFaculty(faculty.value)">
+          <option value="" [selected]="facultyId() === undefined">All faculties</option>
+          @for (item of faculties(); track item.id) {
+            <option [value]="item.id" [selected]="facultyId() === item.id">{{ item.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="flex min-w-0 flex-col gap-1 text-body font-semibold">
+        Department
+        <select #department class="ui-input" [disabled]="!departments()"
+          (change)="departmentId.set(department.value ? +department.value : undefined)">
+          <option value="" [selected]="departmentId() === undefined">All departments</option>
+          @for (item of departmentOptions(); track item.id) {
+            <option [value]="item.id" [selected]="departmentId() === item.id">{{ item.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="flex min-w-0 flex-col gap-1 text-body font-semibold">
+        Semester
+        <select #term class="ui-input" [disabled]="!semesters()"
+          (change)="selectedSemesterId.set(term.value ? +term.value : null)">
+          <option value="" [selected]="!semester()">Select a semester</option>
+          @for (item of semesters() ?? []; track item.id) {
+            <option [value]="item.id" [selected]="semester()?.id === item.id">{{ item.academicSessionName }} &middot; {{ item.name }}</option>
+          }
+        </select>
+      </label>
+    </fieldset>
+    @if (departments() === null) { <app-alert message="Could not load Faculty and Department options." /> }
+    @if (semesters() === null) { <app-alert message="Could not load semester options." /> }
+
+    @let result = overview();
+    @if (result === undefined) {
+      <app-loading-state message="Loading course overview" />
+    } @else if (result === null) {
+      <app-alert message="Could not load the course overview." />
+      <button type="button" class="ui-button ui-button-secondary" (click)="retry()">Retry</button>
+    } @else {
+      <section aria-label="Course totals" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <app-stat-card label="Total courses" icon="fa-solid fa-book" [value]="result.totals.courseCount" />
+        <app-stat-card label="Departments represented" icon="fa-solid fa-sitemap" [value]="result.totals.departmentCount" />
+        <app-stat-card label="Total credit units" icon="fa-solid fa-layer-group" [value]="result.totals.totalCreditUnits" />
+        <app-stat-card label="Offered this semester" icon="fa-solid fa-calendar-days" [value]="result.totals.offeredCourseCount"
+          [supportingText]="semester() ? semester()!.academicSessionName + ' &middot; ' + semester()!.name : 'Select a semester to see this count.'" />
+      </section>
+      <div class="grid items-start gap-4" [class.lg:grid-cols-2]="!departmentId()">
+        @if (!departmentId()) {
+          <app-section-card heading="Courses by department">
+            <app-metric-bars [items]="byDepartment()" axisLabel="Number of courses" [previewLimit]="4" />
+          </app-section-card>
+        }
+        <app-section-card heading="Credit unit distribution">
+          <app-metric-bars [items]="byCreditUnits()" axisLabel="Number of courses" />
+        </app-section-card>
+      </div>
+    }
+    <app-section-card heading="Course directory preview">
+      <a section-actions routerLink="/admin/courses" [queryParams]="directoryScope()"
+        class="inline-flex items-center gap-2 text-body font-semibold text-link">
+        View directory <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </a>
+      @let courses = preview();
+      @if (courses === null) {
+        <app-alert message="Could not load the directory preview." />
+        <button type="button" class="ui-button ui-button-secondary" (click)="retry()">Retry</button>
+      } @else {
+        <app-data-table label="Course directory preview" [columns]="columns" [rowKey]="rowKey" [rows]="courses ?? []"
+          [mobileCards]="true" [loading]="courses === undefined" emptyLabel="No courses found for this selection." />
+      }
+    </app-section-card>
+  </div>
+</div>

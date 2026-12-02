@@ -1,0 +1,37 @@
+.dashboard-banner {
+  min-height: 15rem;
+  background-image:
+    radial-gradient(
+      circle at 84% -10%,
+      color-mix(in srgb, var(--color-focus-inverse) 28%, transparent) 0 8rem,
+      transparent 8.05rem
+    ),
+    radial-gradient(
+      circle at 62% 130%,
+      color-mix(in srgb, var(--color-focus-inverse) 20%, transparent) 0 9rem,
+      transparent 9.05rem
+    ),
+    linear-gradient(
+      115deg,
+      var(--color-navy),
+      color-mix(in srgb, var(--color-secondary) 58%, var(--color-navy))
+    );
+}
+
+.campus-image {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 46%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 81%;
+  mask-image: linear-gradient(to right, transparent 3%, black 58%);
+}
+
+@media (width < 48rem) {
+  .campus-image {
+    width: 65%;
+    opacity: 0.35;
+  }
+}

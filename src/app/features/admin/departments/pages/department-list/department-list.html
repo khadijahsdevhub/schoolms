@@ -1,0 +1,110 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header
+    workspace="ADMIN PORTAL"
+    heading="Departments"
+    description="Browse departments and their faculties."
+  >
+    @if (isAdmin()) {
+      <button #addDepartment type="button" class="ui-button ui-button-primary" (click)="openCreate(addDepartment)">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add department
+      </button>
+    }
+  </app-page-header>
+  <div #directoryHeading tabindex="-1"><app-route-tabs [items]="views" /></div>
+  @if (editing(); as department) {
+    <app-department-editor [department]="department === 'new' ? null : department"
+      [facultyOptions]="faculties() ?? []" [opener]="opener" [focusFallback]="directoryHeading"
+      (saved)="editing.set(null); changePage(1)" (dismissed)="editing.set(null)" />
+  } @else if (pendingDelete() || error()) {
+    <app-confirm-dialog
+      [heading]="error() ? 'Could not delete department' : 'Delete department'"
+      [message]="error() || 'Delete ' + pendingDelete()?.name + '? This action cannot be undone.'"
+      confirmLabel="Delete department" [cancelLabel]="error() ? 'Close' : 'Cancel'"
+      [focusFallback]="directoryHeading" [destructive]="true" [dismissOnly]="!!error()" [busy]="busy()"
+      (confirmed)="deleteDepartment()" (cancelled)="pendingDelete.set(null); error.set('')" />
+  }
+  <app-section-card class="block px-1 pt-5 pb-6 sm:px-2 sm:pt-6" heading="Departments directory">
+    <div section-actions class="flex flex-1 flex-wrap items-center justify-end gap-3">
+      <form
+        class="relative min-w-0 flex-[1_1_12rem]"
+        (submit)="applySearch(searchInput.value, $event)"
+      >
+        <input
+          #searchInput
+          type="search"
+          class="ui-input w-full rounded-card pr-12"
+          aria-label="Search departments by name or code"
+          placeholder="Search departments..."
+          (input)="applySearch(searchInput.value)"
+        />
+        <button
+          type="submit"
+          class="ui-button ui-button-quiet absolute inset-y-0 right-1 my-auto size-control-compact min-h-control-compact"
+          aria-label="Search departments"
+        >
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        </button>
+      </form>
+      <app-checkbox-multi-select #facultyFilter class="min-w-0" label="faculties"
+        [options]="faculties() ?? []"
+        [selectedIds]="facultyIds()" [loading]="faculties() === undefined" [loadFailed]="faculties() === null"
+        (selectionChange)="selectFaculties($event)" />
+      <button
+        type="button"
+        class="ui-button ui-button-secondary"
+        [disabled]="!rows().length"
+        (click)="exportCsv()"
+      >
+        <i class="fa-solid fa-download" aria-hidden="true"></i>
+        Export CSV
+      </button>
+      @if (faculties() === null) {
+        <app-alert message="Could not load faculties." />
+      }
+    </div>
+    <ng-container [ngTemplateOutlet]="facultyFilter.chipRow() ?? null" />
+    @let page = result();
+    @if (page === null) {
+      <app-alert message="Could not load departments." />
+      <button type="button" class="ui-button ui-button-secondary" (click)="changePage(1)">
+        Retry
+      </button>
+    } @else {
+      <app-data-table
+        label="Departments directory"
+        loadingLabel="Loading departments"
+        [columns]="columns()"
+        [rows]="rows()"
+        [rowKey]="rowKey"
+        [sort]="sort()"
+        (sortSelected)="sortBy($event)"
+        [loading]="page === undefined"
+        [mobileCards]="true"
+        [desktopActionMenu]="true"
+        [actions]="actions()"
+        (actionSelected)="handleAction($event)"
+        [emptyLabel]="
+          search()
+            ? 'No matching departments.'
+            : facultyIds().length
+              ? 'No departments in the selected faculties.'
+              : 'No departments yet.'
+        "
+      >
+        @if (page) {
+          <app-pagination
+            table-footer
+            label="Departments pagination"
+            [page]="page.page"
+            [pageSize]="page.pageSize"
+            [total]="page.totalCount"
+            [totalPages]="page.totalPages"
+            [pageSizes]="pageSizes"
+            (pageChange)="changePage($event)"
+            (pageSizeChange)="changePage(1, $event)"
+          />
+        }
+      </app-data-table>
+    }
+  </app-section-card>
+</div>

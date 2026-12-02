@@ -1,0 +1,11 @@
+<div class="flex items-center gap-2 rounded-card border border-border bg-surface p-2 shadow-card">
+  <app-alert class="min-w-0 flex-1" [message]="message()" [variant]="variant()" />
+  <button
+    type="button"
+    class="ui-button ui-button-quiet size-control-compact shrink-0"
+    aria-label="Dismiss notification"
+    (click)="dismissed.emit()"
+  >
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+</div>

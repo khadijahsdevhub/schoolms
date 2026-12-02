@@ -1,0 +1,18 @@
+.semester-switch label + label {
+  border-inline-start: 1px solid var(--color-border);
+}
+
+.semester-segment {
+  background: var(--color-subtle);
+  color: var(--color-text);
+}
+
+input:checked + .semester-segment {
+  background: linear-gradient(115deg, var(--color-primary), var(--color-secondary));
+  color: var(--color-on-navy);
+}
+
+input:focus-visible + .semester-segment {
+  outline: var(--focus-width) solid currentColor;
+  outline-offset: calc(-1 * var(--focus-offset));
+}

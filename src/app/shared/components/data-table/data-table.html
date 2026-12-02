@@ -1,0 +1,159 @@
+<section
+  [class.rounded-card]="framed()"
+  [class.border]="framed()"
+  [class.border-border]="framed()"
+  [class.bg-surface]="framed()"
+  [attr.aria-label]="label()"
+  [attr.aria-busy]="loading()"
+>
+  @if (loading() && !sort()) {
+    <app-loading-state [message]="loadingLabel()" />
+  } @else if (!rows().length && !sort() && !showEmptyHeaders()) {
+    <app-empty-state [heading]="emptyLabel()" [description]="emptyDescription()" />
+  } @else {
+    <div
+      class="overflow-x-auto rounded-card"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="label() + ' table scroll area'"
+    >
+      <table class="w-full text-left text-body" [class.mobile-cards]="mobileCards()" role="table">
+        <caption class="sr-only">
+          {{
+            label()
+          }}
+        </caption>
+        <thead class="bg-subtle" role="rowgroup">
+          <tr role="row">
+            @for (column of columns(); track column.key) {
+              @let active = sort()?.key === column.key;
+              <th
+                scope="col" role="columnheader"
+                class="px-4 py-3"
+                [attr.aria-sort]="active ? (sort()?.descending ? 'descending' : 'ascending') : null"
+              >
+                @if (column.sortable) {
+                  <button
+                    type="button"
+                    class="ui-button ui-button-quiet min-h-control-compact"
+                    (click)="sortSelected.emit(column.key)"
+                  >
+                    {{ column.label }}
+                    <i
+                      class="fa-solid"
+                      [class.fa-sort]="!active"
+                      [class.fa-sort-up]="active && !sort()?.descending"
+                      [class.fa-sort-down]="active && sort()?.descending"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                } @else {
+                  {{ column.label }}
+                }
+              </th>
+            }
+            @if (actions().length) {
+              <th scope="col" role="columnheader" class="px-4 py-3 text-right">Actions</th>
+            }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border" role="rowgroup">
+          @if (loading() || !rows().length) {
+            <tr role="row">
+              <td role="cell" [attr.colspan]="columns().length + (actions().length ? 1 : 0)">
+                @if (loading()) {
+                  <app-loading-state [message]="loadingLabel()" />
+                } @else {
+                  <app-empty-state [heading]="emptyLabel()" [description]="emptyDescription()" />
+                }
+              </td>
+            </tr>
+          } @else {
+            @for (row of rows(); track rowKey()(row); let rowIndex = $index) {
+              <tr role="row">
+                @for (column of columns(); track column.key) {
+                  @if (column.rowHeader) {
+                    <th scope="row" role="rowheader" class="px-4 py-3 font-medium">
+                      <span class="mobile-label" aria-hidden="true">{{ column.label }}</span>
+                      <ng-container [ngTemplateOutlet]="cell" />
+                    </th>
+                  } @else {
+                  <td role="cell" class="record-field px-4 py-3 text-muted-foreground">
+                      <span class="mobile-label" aria-hidden="true">{{ column.label }}</span>
+                      <span class="record-value"><ng-container [ngTemplateOutlet]="cell" /></span>
+                    </td>
+                  }
+
+                  <ng-template #cell>
+                    @if (column.template; as custom) {
+                      <ng-container
+                        [ngTemplateOutlet]="custom"
+                        [ngTemplateOutletContext]="{ $implicit: row }"
+                      />
+                    } @else if (column.link?.(row); as link) {
+                      <a [routerLink]="link" class="font-semibold text-link">{{ row[column.key] }}</a>
+                    } @else {
+                      {{ row[column.key] }}
+                    }
+                  </ng-template>
+                }
+                @if (actions().length) {
+                  <td role="cell" class="record-actions px-4 py-3 text-right">
+                    <div class="flex flex-wrap justify-end gap-2" [class.inline-actions-mobile]="desktopActionMenu()">
+                      @for (action of actions(); track action.id) {
+                        @let actionLabel = action.accessibleLabel?.(row) || action.label;
+                        <button
+                          #trigger
+                          type="button"
+                          class="ui-button ui-button-quiet min-h-control-compact"
+                          [class.text-danger-foreground]="action.danger"
+                          [class.opacity-80]="action.iconOnly && action.danger"
+                          [class.size-control-compact]="action.iconOnly"
+                          [class.text-muted-foreground]="action.iconOnly && !action.danger"
+                          [disabled]="actionsDisabled() || action.disabled?.(row)"
+                          [attr.aria-label]="actionLabel"
+                          [attr.title]="action.iconOnly || mobileCards() ? action.label : null"
+                          (click)="actionSelected.emit({ id: action.id, row, trigger })"
+                        >
+                          @if (action.icon; as icon) {
+                            <i [class]="icon" aria-hidden="true"></i>
+                          }
+                          @if (!action.iconOnly || !action.icon) {
+                            <span [class.hidden-on-mobile]="mobileCards() && !!action.icon">{{ action.label }}</span>
+                          }
+                        </button>
+                      }
+                    </div>
+                    @if (desktopActionMenu()) {
+                      <button #menuTrigger type="button" class="desktop-menu-trigger ui-button ui-button-quiet size-control-compact"
+                        [attr.popovertarget]="actionMenuId + '-' + rowIndex"
+                        aria-label="Row actions" title="Row actions"
+                        [disabled]="actionsDisabled()">
+                        <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+                      </button>
+                      <div #menu popover="auto" [id]="actionMenuId + '-' + rowIndex"
+                        class="row-action-menu rounded-card border border-border bg-surface p-2 text-text shadow-panel"
+                        role="group" aria-label="Row actions">
+                        @for (action of actions(); track action.id; let first = $first) {
+                          <button type="button" class="ui-button ui-button-quiet flex w-full justify-start"
+                            [class.text-danger-foreground]="action.danger"
+                            [attr.autofocus]="first ? '' : null"
+                            [disabled]="actionsDisabled() || action.disabled?.(row)"
+                            (click)="menu.hidePopover(); actionSelected.emit({ id: action.id, row, trigger: menuTrigger })">
+                            @if (action.icon; as icon) { <i [class]="icon" aria-hidden="true"></i> }
+                            {{ action.label }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <ng-content select="[table-footer]" />
+</section>

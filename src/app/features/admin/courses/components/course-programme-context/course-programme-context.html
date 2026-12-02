@@ -1,0 +1,79 @@
+<app-section-card heading="Programme context">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0 flex-1">
+      <p class="mb-1 text-body font-semibold">Programme</p>
+      <button #programmeTrigger type="button" popovertarget="course-programme-picker"
+        class="ui-input flex w-full items-center justify-between gap-2 text-start"
+        [attr.aria-label]="'Choose programme: ' + (programme() ? titleFor(programme()!) : 'Select a programme')">
+        <span class="truncate">{{ programme() ? titleFor(programme()!) : 'Select a programme' }}</span>
+        <i class="fa-solid fa-chevron-down shrink-0" aria-hidden="true"></i>
+      </button>
+      <div #programmeMenu id="course-programme-picker" popover="auto" role="group" aria-label="Programme picker"
+        class="programme-picker space-y-2 rounded-card border border-border bg-surface p-3 text-text shadow-panel">
+        <input #programmeInput type="search" class="ui-input w-full" placeholder="Search by name or code..."
+          aria-label="Search programmes by name or code" autofocus [value]="programmeSearch()"
+          (input)="programmeSearch.set(programmeInput.value)" />
+        @if (programmes() === undefined) {
+          <app-loading-state message="Loading programmes" [compact]="true" />
+        } @else if (programmes() === null) {
+          <app-alert message="Could not load programmes." />
+          <button type="button" class="ui-button ui-button-secondary" (click)="retrySearch()">Retry</button>
+        } @else {
+          <ul class="max-h-72 space-y-1 overflow-auto">
+            @for (option of programmes() ?? []; track option.id) {
+              <li>
+                <button type="button" class="block w-full rounded-control px-3 py-2 text-start hover:bg-primary-tint focus-visible:bg-primary-tint"
+                  [attr.aria-pressed]="programmeId() === option.id" (click)="selectProgramme(option, programmeMenu, programmeTrigger)">
+                  <span class="block text-body font-semibold">{{ titleFor(option) }}</span>
+                  <span class="block text-caption text-muted-foreground">{{ option.code }} &middot; {{ option.departmentName }}</span>
+                </button>
+              </li>
+            } @empty {
+              <li class="p-2 text-body text-muted-foreground">No programmes match your search.</li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+    @if (slots().length) {
+      <label class="flex min-w-0 flex-1 flex-col gap-1 text-body font-semibold">
+        Curriculum slot
+        <select #slotSelect class="ui-input" (change)="slotIndex.set(+slotSelect.value)">
+          @for (slot of slots(); track slot; let index = $index) {
+            <option [value]="index" [selected]="index === slotIndex()">
+              {{ periodLabel(slot) }} &middot; {{ semesterLabel(slot.semesterPosition) }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    @if (programmeId(); as id) {
+      <a [routerLink]="['/admin/programmes', id]" [queryParams]="{ view: 'curriculum' }"
+        class="ui-button ui-button-secondary">Manage curriculum</a>
+    }
+  </div>
+  @if (programme(); as current) {
+    <div class="flex flex-wrap gap-x-4 gap-y-2 rounded-control bg-primary-tint p-3 text-body">
+      @if (department(); as owner) {
+        <a class="text-link" [routerLink]="['/admin/faculties', owner.facultyId]">{{ owner.facultyName }}</a>
+      }
+      <a class="text-link" [routerLink]="['/admin/departments', current.departmentId]">{{ current.departmentName }}</a>
+      <span class="font-semibold">{{ titleFor(current) }}</span>
+    </div>
+  }
+  @if (programmeId()) {
+    @if (curriculum() === null) {
+      <app-alert message="Could not load the programme curriculum." />
+    } @else if (curriculum() === undefined) {
+      <app-loading-state message="Loading curriculum" />
+    } @else if (!curriculum()?.isConfigured) {
+      <p class="text-body text-muted-foreground">This programme needs a configured curriculum plan.</p>
+    } @else {
+      <input #courseSearch type="search" class="ui-input w-full rounded-card"
+        placeholder="Search courses..." aria-label="Search courses in this curriculum slot by name or code"
+        [value]="search()" (input)="search.set(courseSearch.value)" />
+      <app-data-table label="Courses in this curriculum slot" [columns]="columns" [rows]="rows()"
+        [rowKey]="rowKey" [mobileCards]="true" [emptyLabel]="search().trim() ? 'No courses match your search in this slot.' : 'No courses assigned to this slot.'" />
+    }
+  }
+</app-section-card>

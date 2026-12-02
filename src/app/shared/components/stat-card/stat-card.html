@@ -1,0 +1,32 @@
+<dl class="h-full rounded-card border border-border bg-surface p-4 shadow-card sm:p-5">
+  <dt
+    class="flex items-start justify-between gap-2 text-caption font-semibold text-muted-foreground sm:text-body"
+  >
+    {{ label() }}
+    @if (icon(); as iconClass) {
+      <span
+        class="grid size-8 shrink-0 place-items-center rounded-control bg-primary-tint text-link"
+        aria-hidden="true"
+      >
+        <i [class]="iconClass"></i>
+      </span>
+    }
+  </dt>
+  <dd class="mt-3">
+    @let amount = value();
+    @if (amount === undefined) {
+      <app-loading-state message="Loading" [compact]="true" />
+    } @else if (amount === null) {
+      <app-status-badge label="Unavailable" />
+    } @else if (tone(); as badgeTone) {
+      <app-status-badge [label]="amount.toString()" [tone]="badgeTone" />
+    } @else {
+      <span class="text-h1 font-bold text-text">
+        {{ typeof amount === 'number' ? (amount | number: format()) : amount }}
+      </span>
+    }
+    @if (supportingText()) {
+      <span class="mt-1 block text-caption font-medium text-muted-foreground">{{ supportingText() }}</span>
+    }
+  </dd>
+</dl>

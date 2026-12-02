@@ -1,0 +1,53 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header
+    workspace="ADMIN PORTAL"
+    heading="Faculties"
+    description="Review faculty totals and academic breakdowns."
+  >
+    <div class="flex min-w-0 flex-wrap items-start gap-2">
+      <app-checkbox-multi-select #facultyFilter class="min-w-0" label="Faculties" [confirmedOptions]="overview.confirmedFaculties()"
+        [options]="facultyOptions() ?? []" [selectedIds]="overview.selectedIds()"
+        [loading]="facultyOptions() === undefined" [loadFailed]="facultyOptions() === null"
+        (selectionChange)="overview.select($event)" />
+    </div>
+  </app-page-header>
+  <ng-container [ngTemplateOutlet]="facultyFilter.chipRow() ?? null" />
+  <app-route-tabs [items]="views" />
+  @let state = overview.state();
+  @if (state.status === 'loading') {
+    <app-loading-state message="Loading faculty overview" />
+  } @else if (state.status === 'error') {
+    <app-alert [message]="state.missingFaculty
+      ? 'One or more selected faculties are no longer available.'
+      : 'Could not load the faculty overview.'" />
+    @if (!state.missingFaculty) {
+      <button type="button" class="ui-button ui-button-secondary" (click)="overview.refresh()">Retry</button>
+    }
+  } @else {
+    @let totals = state.response.totals;
+    <div class="grid items-start gap-8 px-1 pt-5 sm:px-2 sm:pt-6 lg:grid-cols-2">
+      <div class="min-w-0 space-y-7">
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+          <app-stat-card label="Faculties" [value]="totals.facultyCount" icon="fa-solid fa-building-columns" />
+          <app-stat-card label="Departments" [value]="totals.departmentCount" icon="fa-solid fa-sitemap" />
+        </div>
+        <app-section-card class="min-w-0" heading="Students by faculty">
+          <app-metric-bars [items]="students()" axisLabel="Number of students" [previewLimit]="4" />
+        </app-section-card>
+      </div>
+      <div class="min-w-0 space-y-7">
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+          <app-stat-card label="Students" [value]="totals.studentCount" icon="fa-solid fa-users" />
+          <app-stat-card label="Instructors" [value]="totals.teacherCount" icon="fa-solid fa-person-chalkboard" />
+        </div>
+        <app-section-card class="min-w-0" heading="Instructors by faculty">
+          <app-metric-bars [items]="instructors()" axisLabel="Number of instructors" [previewLimit]="4" />
+        </app-section-card>
+      </div>
+    </div>
+  }
+  <app-section-card class="block px-1 sm:px-2" heading="Faculties to review">
+    <app-status-badge section-actions label="Coming Soon" tone="warning" />
+    <p class="text-body text-muted-foreground">Faculty records that need review will appear here.</p>
+  </app-section-card>
+</div>

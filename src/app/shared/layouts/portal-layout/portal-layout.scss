@@ -1,0 +1,16 @@
+
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+main {
+  width: 100%;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1023px) {
+  main {
+    min-width: 0;
+  }
+}

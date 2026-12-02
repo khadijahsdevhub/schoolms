@@ -1,0 +1,152 @@
+<app-form-drawer heading="New offerings" [opener]="opener()" [busy]="saving()" [showFooter]="true"
+  (dismissed)="dismissed.emit()">
+  <form id="bulk-offering-form" class="space-y-5 p-5 sm:p-6" [formGroup]="form" (ngSubmit)="save()">
+    @if (error()) { <app-alert [message]="error()" /> }
+    <fieldset [disabled]="saving()" class="space-y-5">
+      <app-searchable-select label="Programme" placeholder="Select a programme" searchPlaceholder="Search programme name or code"
+        [options]="programmes() ?? []" [selectedId]="selection().programmeId"
+        [disabled]="!programmes()?.length" (selectionChange)="selectProgramme($event)" />
+      @if (programmes() === undefined) {
+        <app-loading-state message="Loading programmes" [compact]="true" />
+      } @else if (programmes() === null) {
+        <app-alert message="Could not load programmes. Reopen the drawer to retry." />
+      } @else if (!programmes()?.length) {
+        <p class="text-body text-muted-foreground">No programmes available.</p>
+      }
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="grid gap-2 text-body font-semibold">
+          Academic session
+          <select #sessionSelect class="ui-input w-full" (change)="changeSession(+sessionSelect.value)">
+            <option value="0" [selected]="!selection().sessionId" disabled>Select an academic session</option>
+            @for (session of sessions(); track session.id) {
+              <option [value]="session.id" [selected]="session.id === selection().sessionId">{{ session.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-2 text-body font-semibold">
+          Scheduled semester
+          <select class="ui-input w-full" formControlName="semesterId" (change)="form.controls.period.setValue(0)">
+            <option [ngValue]="0" disabled>Select a semester</option>
+            @for (semester of visibleSemesters(); track semester.id) {
+              <option [ngValue]="semester.id">{{ semester.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-2 text-body font-semibold">
+          Curriculum semester position
+          <input class="ui-input w-full" readonly [value]="scheduledSemester() ? positionLabel() : ''"
+            placeholder="Select a scheduled semester" />
+        </label>
+        <label class="grid gap-2 text-body font-semibold">
+          Level or study year
+          <select class="ui-input w-full" formControlName="period">
+            <option [ngValue]="0" disabled>Select a level or study year</option>
+            @for (slot of periods(); track $index) {
+              <option [ngValue]="$index + 1">{{ periodLabel(slot) }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (scheduledSemester() && !position()) {
+        <app-alert message="This scheduled semester has no curriculum position configured. Choose a semester with a configured position." />
+      }
+      @if (selection().programmeId) {
+        @if (plan() === undefined) {
+          <app-loading-state message="Loading curriculum slots" [compact]="true" />
+        } @else if (plan() === null) {
+          <app-alert message="Could not load this programme’s curriculum." />
+        } @else if (!plan()?.isConfigured) {
+          <p class="text-body text-muted-foreground">This programme has no configured curriculum.
+            <a [routerLink]="['/admin/programmes', selection().programmeId]" [queryParams]="{ view: 'curriculum' }"
+              class="font-semibold text-link" (click)="dismissed.emit()">Open curriculum</a>
+          </p>
+        } @else if (position() && !periods().length) {
+          <p class="text-body text-muted-foreground">No curriculum slots are configured for this semester position.</p>
+        }
+      }
+      @if (selection().period && selection().semesterId) {
+        @let result = candidates();
+        @if (result === undefined) {
+          <app-loading-state message="Loading offering candidates" [compact]="true" />
+        } @else if (result === null) {
+          <button type="button" class="ui-button ui-button-secondary" (click)="reload()">Retry</button>
+        } @else if (!result.isConfigured) {
+          <p class="text-body text-muted-foreground">This programme has no configured curriculum.</p>
+        } @else if (!result.courses.length) {
+          <p class="text-body text-muted-foreground">No courses are assigned to this curriculum slot.</p>
+        } @else {
+          <div class="overflow-x-auto rounded-card border border-border" tabindex="0" role="region" aria-label="Courses to schedule">
+            <table class="w-full text-left text-body">
+              <caption class="sr-only">Curriculum courses for the selected slot</caption>
+              <thead class="bg-subtle">
+                <tr><th scope="col" class="p-3">Select</th><th scope="col" class="p-3">Course</th>
+                  <th scope="col" class="p-3">Owning department</th><th scope="col" class="p-3">Instructor</th></tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (row of result.courses; track row.courseId) {
+                  @let selected = assigned().has(row.courseId);
+                  @let eligible = instructors()?.get(row.departmentId);
+                  <tr>
+                    <td class="p-3">
+                      <input #pick type="checkbox" [attr.aria-label]="'Schedule ' + row.code" [checked]="selected"
+                        [disabled]="!!row.offeringId" (change)="selectCourse(row.courseId, pick.checked)" />
+                    </td>
+                    <th scope="row" class="p-3 font-medium">
+                      <span class="block">{{ row.code }} · {{ row.name }}</span>
+                      <span class="text-caption text-muted-foreground">{{ row.classification }}</span>
+                      @if (conflicts().has(row.courseId)) {
+                        <span class="block"><app-status-badge label="Needs review" tone="danger" /></span>
+                      }
+                    </th>
+                    <td class="p-3">{{ row.departmentName }}</td>
+                    <td class="min-w-44 p-3">
+                      @if (row.offeringId) {
+                        <a [routerLink]="['/admin/course-offerings', row.offeringId]" class="font-semibold text-link"
+                          (click)="dismissed.emit()">Already offered</a>
+                        @if (row.teacherId && row.teacherName) {
+                          <p class="text-caption"><a [routerLink]="['/admin/teachers', row.teacherId]" class="text-link"
+                            (click)="dismissed.emit()">{{ row.teacherName }}</a></p>
+                        }
+                      } @else if (selected) {
+                        @if (eligible === undefined) {
+                          <span>Loading instructors…</span>
+                        } @else if (eligible === null) {
+                          <span>Could not load instructors.</span>
+                        } @else if (!eligible.length) {
+                          <span>No eligible instructors.</span>
+                        } @else {
+                          <select #teacher class="ui-input w-full" [attr.aria-label]="'Instructor for ' + row.code"
+                            (change)="assignTeacher(row.courseId, +teacher.value)">
+                            <option value="0" [selected]="!assigned().get(row.courseId)">Select an instructor</option>
+                            @for (instructor of eligible; track instructor.id) {
+                              <option [value]="instructor.id" [selected]="assigned().get(row.courseId) === instructor.id">
+                                {{ instructor.firstName }} {{ instructor.lastName }}
+                              </option>
+                            }
+                          </select>
+                        }
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="text-body text-muted-foreground" aria-live="polite">
+            {{ assigned().size }} selected
+            @if (omitted()) { · {{ omitted() }} compulsory course(s) left unscheduled. }
+          </p>
+          @if (conflicts().size) {
+            <p class="text-caption text-muted-foreground">Review the highlighted rows before retrying.</p>
+          }
+          <button type="button" class="ui-button ui-button-quiet" (click)="reload()">Reload courses and reset selections</button>
+        }
+      }
+    </fieldset>
+  </form>
+  <ng-container drawer-footer>
+    <button type="submit" form="bulk-offering-form" class="ui-button ui-button-primary"
+      [disabled]="!canSave() || saving()">{{ saving() ? 'Saving…' : 'Create offerings' }}</button>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="saving()" (click)="dismissed.emit()">Cancel</button>
+  </ng-container>
+</app-form-drawer>

@@ -1,0 +1,17 @@
+<nav
+  aria-label="Section views"
+  class="flex flex-wrap gap-4 border-b border-border"
+  [class.button-tabs]="variant() === 'buttons'"
+>
+  @for (item of items(); track item.label) {
+    <a
+      class="border-b-2 border-transparent px-2 py-3 text-body font-semibold text-muted-foreground hover:text-link"
+      [routerLink]="item.link"
+      [queryParams]="item.queryParams"
+      routerLinkActive="selected"
+      [routerLinkActiveOptions]="ignoreQueryParams() ? pathMatch : { exact: true }"
+      ariaCurrentWhenActive="page"
+      >{{ item.label }}</a
+    >
+  }
+</nav>

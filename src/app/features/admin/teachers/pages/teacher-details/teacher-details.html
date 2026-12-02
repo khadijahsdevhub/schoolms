@@ -1,0 +1,45 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  @let teacher = result();
+  @if (teacher && typeof teacher !== 'string') {
+    <app-page-header
+      workspace="ADMIN PORTAL"
+      [heading]="teacher.firstName + ' ' + teacher.lastName"
+    />
+    <app-section-card heading="Teacher information" headingIcon="fa-solid fa-user">
+      <app-status-badge
+        section-actions
+        [label]="teacher.isActive ? 'Active' : 'Inactive'"
+        [tone]="teacher.isActive ? 'success' : 'neutral'"
+      />
+      <dl class="grid gap-4 text-body sm:grid-cols-2">
+        <div>
+          <dt class="text-muted-foreground">Email</dt>
+          <dd class="break-all">{{ teacher.email }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted-foreground">Department</dt>
+          <dd>
+            @if (teacher.departmentId) {
+              <a [routerLink]="['/admin/departments', teacher.departmentId]" class="text-link">{{
+                teacher.departmentName
+              }}</a>
+            } @else {
+              <span>Unavailable</span>
+            }
+          </dd>
+        </div>
+      </dl>
+    </app-section-card>
+  } @else {
+    <app-page-header workspace="ADMIN PORTAL" heading="Teacher profile" />
+    @if (teacher === undefined) {
+      <app-loading-state message="Loading teacher profile" />
+    } @else {
+      <app-alert
+        [message]="
+          teacher === 'not-found' ? 'Teacher not found.' : 'Could not load teacher profile.'
+        "
+      />
+    }
+  }
+</div>

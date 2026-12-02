@@ -1,0 +1,23 @@
+<fieldset class="flex min-w-0 flex-wrap items-end gap-3" [disabled]="disabled()">
+  <legend class="sr-only">Filters</legend>
+  <label class="min-w-0 flex-1 basis-48">
+    <span class="mb-1 block text-body font-semibold text-text">{{ searchLabel() }}</span>
+    <input
+      #query
+      type="search"
+      class="ui-input w-full"
+      [value]="search()"
+      [placeholder]="placeholder()"
+      (input)="searchChange.emit(query.value)"
+    />
+  </label>
+  <ng-content />
+  <button
+    type="button"
+    class="ui-button ui-button-secondary"
+    [disabled]="!search() && !hasFilters()"
+    (click)="cleared.emit()"
+  >
+    Clear filters
+  </button>
+</fieldset>

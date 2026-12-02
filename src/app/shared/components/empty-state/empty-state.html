@@ -1,0 +1,8 @@
+<div class="grid justify-items-center gap-2 p-6 text-center">
+  <i [class]="icon()" class="text-h2 text-link" aria-hidden="true"></i>
+  <p class="text-body font-semibold text-text">{{ heading() }}</p>
+  @if (description()) {
+    <p class="text-body text-muted-foreground">{{ description() }}</p>
+  }
+  <ng-content />
+</div>

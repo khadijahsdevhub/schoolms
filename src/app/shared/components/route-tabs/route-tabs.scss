@@ -1,0 +1,32 @@
+:host {
+  display: block;
+  margin-block-end: calc(var(--spacing) * 6);
+}
+
+.selected { border-color: var(--color-primary); color: var(--color-link); }
+
+.button-tabs {
+  gap: 0.5rem;
+  padding-block-end: 0.5rem;
+
+  a {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding-inline: 1.25rem;
+    min-inline-size: 7rem;
+    text-align: center;
+
+    &:hover {
+      background: var(--color-primary-tint);
+      color: var(--color-link);
+    }
+
+    &.selected {
+      border-color: transparent;
+      background: linear-gradient(115deg, var(--color-primary), var(--color-secondary));
+      color: var(--color-on-navy);
+    }
+  }
+}

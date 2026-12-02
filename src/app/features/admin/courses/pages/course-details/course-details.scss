@@ -1,0 +1,11 @@
+.course-information > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  overflow-wrap: anywhere;
+}
+
+@media (width < 40rem) {
+  .course-information > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

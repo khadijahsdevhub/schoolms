@@ -1,0 +1,143 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Course Offerings"
+    description="Browse courses scheduled for an academic session and semester.">
+    <button #addButton type="button" class="ui-button ui-button-primary" [disabled]="!sessionOptions()?.length || !semesterOptions()?.length"
+      (click)="openEditor(null, addButton)">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> New offerings
+    </button>
+  </app-page-header>
+  @if (editor(); as entry) {
+    @if (entry.offering; as offering) {
+      <app-course-offering-editor [offering]="offering" [courses]="courseOptions()" [semesters]="semesterOptions()"
+        [opener]="entry.opener" [focusFallback]="addButton" (saved)="onSaved()" (dismissed)="editor.set(null)" />
+    } @else {
+      <app-bulk-offering-editor [sessions]="sessionOptions() ?? []" [semesters]="semesterOptions() ?? []"
+        [initialScope]="filters()" [opener]="entry.opener" (saved)="onSaved()" (dismissed)="editor.set(null)" />
+    }
+  }
+  @if (pendingDelete() || deleteError()) {
+    <app-confirm-dialog [heading]="deleteError() ? 'Could not delete offering' : 'Delete offering'"
+      [message]="deleteError() || 'Delete the offering for ' + pendingDelete()?.courseName + ' · ' + pendingDelete()?.academicSessionName + ' · ' + pendingDelete()?.semesterName + '?'"
+      [cancelLabel]="deleteError() ? 'Close' : 'Cancel'" confirmLabel="Delete offering"
+      [destructive]="true" [busy]="deleting()" [dismissOnly]="!!deleteError()" [focusFallback]="addButton"
+      (confirmed)="deleteOffering()" (cancelled)="pendingDelete.set(null); deleteError.set('')" />
+  }
+  <app-route-tabs [items]="tabs" [ignoreQueryParams]="true" />
+
+  <fieldset class="grid gap-4 sm:grid-cols-2">
+    <legend class="sr-only">Browse course offerings by</legend>
+    <label class="flex cursor-pointer items-center gap-3 rounded-card border border-border bg-surface p-4"
+      [class.bg-primary-tint]="mode() === 'semester'">
+      <input type="radio" name="offering-directory-mode" [checked]="mode() === 'semester'" (change)="setMode('semester')" />
+      <span>
+        <strong class="block text-body">Semester view</strong>
+        <span class="text-caption text-muted-foreground">Browse offerings for one academic session and semester.</span>
+      </span>
+    </label>
+    <label class="flex cursor-pointer items-center gap-3 rounded-card border border-border bg-surface p-4"
+      [class.bg-primary-tint]="mode() === 'all'">
+      <input type="radio" name="offering-directory-mode" [checked]="mode() === 'all'" (change)="setMode('all')" />
+      <span>
+        <strong class="block text-body">All offerings</strong>
+        <span class="text-caption text-muted-foreground">Browse across semesters or narrow the list to a course.</span>
+      </span>
+    </label>
+  </fieldset>
+
+  <app-section-card heading="Offerings directory">
+    @let selected = filters();
+    @let state = result();
+    <div class="grid gap-4 sm:grid-cols-3">
+      @if (mode() === 'all') {
+      <label class="grid gap-2 text-body font-medium">
+        Course
+        <select #course class="ui-input w-full" [value]="selected.courseId ?? ''"
+          (change)="setFilter('courseId', course.value)">
+          <option value="">All courses</option>
+          @for (option of courseOptions() ?? []; track option.id) {
+            <option [value]="option.id" [selected]="option.id === selected.courseId">{{ option.code }} · {{ option.name }}</option>
+          }
+        </select>
+      </label>
+      }
+      <label class="grid gap-2 text-body font-medium">
+        Academic session
+        <select #session class="ui-input w-full" [value]="selected.academicSessionId ?? ''"
+          (change)="setFilter('academicSessionId', session.value)">
+          <option value="">All academic sessions</option>
+          @for (option of sessionOptions() ?? []; track option.id) {
+            <option [value]="option.id" [selected]="option.id === selected.academicSessionId">{{ option.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="grid gap-2 text-body font-medium">
+        Semester
+        <select #semester class="ui-input w-full" [value]="selected.semesterId ?? ''"
+          [disabled]="mode() === 'semester' && !selected.academicSessionId"
+          (change)="setFilter('semesterId', semester.value)">
+          <option value="">{{ mode() === 'semester' ? 'Select a semester' : 'All semesters' }}</option>
+          @for (option of visibleSemesters(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === selected.semesterId">
+              {{ option.name }}{{ selected.academicSessionId ? '' : ' · ' + option.academicSessionName }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <label class="grid gap-2 text-body font-medium">
+        Search
+        <input #search type="search" class="ui-input w-full" placeholder="Search by course code or name"
+          [value]="selected.searchTerm" (input)="setFilter('searchTerm', search.value)" />
+      </label>
+      <label class="grid gap-2 text-body font-medium">
+        Department
+        <select #department class="ui-input w-full" (change)="setFilter('departmentId', department.value)">
+          <option value="" [selected]="!selected.departmentId">All departments</option>
+          @for (option of departmentOptions() ?? []; track option.id) {
+            <option [value]="option.id" [selected]="option.id === selected.departmentId">{{ option.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="grid gap-2 text-body font-medium">
+        Assigned teacher
+        <select #teacher class="ui-input w-full" (change)="setFilter('teacherId', teacher.value)">
+          <option value="" [selected]="!selected.teacherId">All teachers</option>
+          @for (option of teacherOptions() ?? []; track option.id) {
+            <option [value]="option.id" [selected]="option.id === selected.teacherId">{{ option.firstName }} {{ option.lastName }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (selected.courseId || selected.academicSessionId || selected.semesterId || selected.departmentId || selected.teacherId || selected.searchTerm) {
+      <a routerLink="/admin/course-offerings" [queryParams]="{ mode: mode() }"
+        class="inline-block text-body font-semibold text-link">
+        Clear filters
+      </a>
+    }
+    @if (courseOptions() === null || sessionOptions() === null || semesterOptions() === null || departmentOptions() === null || teacherOptions() === null) {
+      <app-alert message="Some filter options could not be loaded." />
+    }
+    @if (needsSemester()) {
+      <p class="text-body text-muted-foreground">Select an academic session and semester to view offerings.</p>
+    } @else if (state === null) {
+      <app-alert message="Could not load course offerings." />
+    } @else {
+      <ng-template #courseCell let-row>
+        <a [routerLink]="['/admin/course-offerings', row.id]" class="font-semibold text-link">
+          @if (row.courseCode) { {{ row.courseCode }} &middot; }{{ row.courseName }}
+        </a>
+      </ng-template>
+      <app-data-table label="Course offerings" [columns]="columns(courseCell)" [rows]="state?.courseOfferings ?? []"
+        [rowKey]="rowKey" [loading]="state === undefined" loadingLabel="Loading course offerings"
+        [mobileCards]="true" emptyLabel="No course offerings found"
+        [actions]="actions" [desktopActionMenu]="true" (actionSelected)="onAction($event)"
+        [sort]="{ key: paging().sortBy, descending: paging().sortDescending }" (sortSelected)="sort($event)" />
+      @if (state) {
+        <app-pagination label="Course offerings pagination" [page]="state.page" [total]="state.totalCount"
+          [totalPages]="state.totalPages" [pageSize]="state.pageSize" [pageSizes]="pageSizes"
+          (pageChange)="changePage($event)" (pageSizeChange)="changePageSize($event)" />
+      }
+    }
+  </app-section-card>
+</div>

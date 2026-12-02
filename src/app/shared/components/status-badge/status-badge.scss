@@ -1,0 +1,24 @@
+.badge {
+  background-color: var(--color-subtle);
+  color: var(--color-muted-foreground);
+
+  &[data-tone='success'] {
+    background-color: var(--color-success-surface);
+    color: var(--color-success-foreground);
+  }
+
+  &[data-tone='warning'] {
+    background-color: var(--color-warning-surface);
+    color: var(--color-warning-foreground);
+  }
+
+  &[data-tone='danger'] {
+    background-color: var(--color-danger-surface);
+    color: var(--color-danger-foreground);
+  }
+
+  &[data-tone='info'] {
+    background-color: var(--color-info-surface);
+    color: var(--color-info-foreground);
+  }
+}

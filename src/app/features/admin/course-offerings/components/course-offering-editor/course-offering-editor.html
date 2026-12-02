@@ -1,0 +1,67 @@
+<app-form-drawer [heading]="offering() ? 'Edit offering' : 'New offering'" [subtitle]="offering()?.courseName ?? ''"
+  [opener]="opener()" [focusFallback]="focusFallback()" [busy]="saving()" [showFooter]="true" (dismissed)="dismissed.emit()">
+  <form id="course-offering-editor" class="space-y-5 px-6 py-5" [formGroup]="form" (ngSubmit)="save()">
+    @if (saveError()) { <app-alert [message]="saveError()" /> }
+    @if (instructors() === null) { <app-alert message="Could not load instructors. Reopen the editor to retry." /> }
+    @if (courses() === null || semesters() === null || sessions() === null) {
+      <app-alert message="Could not load course, session, or semester options. Reopen the editor to retry." />
+    }
+    <fieldset class="space-y-5" [disabled]="saving()">
+      <app-form-field inputId="offering-course" label="Course">
+        <select id="offering-course" class="ui-input w-full" formControlName="courseId"
+          (change)="form.controls.teacherId.setValue(0)">
+          <option [ngValue]="0" disabled>Select a course</option>
+          @for (course of courses() ?? []; track course.id) {
+            <option [ngValue]="course.id">{{ course.code }} · {{ course.name }}</option>
+          }
+        </select>
+      </app-form-field>
+      <app-form-field inputId="offering-department" label="Owning department">
+        <input id="offering-department" class="ui-input w-full" readonly
+          [value]="selectedCourse()?.departmentName ?? (courseId() === offering()?.courseId ? offering()?.departmentName ?? '' : '')"
+          placeholder="Select a course first" />
+      </app-form-field>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-form-field inputId="offering-session" label="Academic session">
+          <select id="offering-session" class="ui-input w-full" formControlName="academicSessionId"
+            (change)="form.controls.semesterId.setValue(0)">
+            <option [ngValue]="0" disabled>Select an academic session</option>
+            @for (session of sessions() ?? []; track session.id) {
+              <option [ngValue]="session.id">{{ session.name }}</option>
+            }
+          </select>
+        </app-form-field>
+        <app-form-field inputId="offering-semester" label="Semester">
+          <select id="offering-semester" class="ui-input w-full" formControlName="semesterId">
+            <option [ngValue]="0" disabled>{{ sessionId() ? 'Select a semester' : 'Select a session first' }}</option>
+            @for (semester of visibleSemesters(); track semester.id) {
+              <option [ngValue]="semester.id">{{ semester.name }}</option>
+            }
+          </select>
+        </app-form-field>
+      </div>
+      <app-form-field inputId="offering-instructor" label="Assigned instructor">
+        <select id="offering-instructor" class="ui-input w-full" formControlName="teacherId">
+          <option [ngValue]="0" disabled>{{ courseId() ? 'Select an instructor' : 'Select a course first' }}</option>
+          @if (savedTeacherIneligible()) {
+            <option [ngValue]="offering()?.teacherId" disabled>{{ offering()?.teacherName }} (ineligible)</option>
+          }
+          @for (teacher of eligibleInstructors(); track teacher.id) {
+            <option [ngValue]="teacher.id">{{ teacher.firstName }} {{ teacher.lastName }}</option>
+          }
+        </select>
+        @if (savedTeacherIneligible() && teacherId() === offering()?.teacherId) {
+          <p class="mt-2 text-caption text-muted-foreground">Select an active instructor from the course’s department before saving.</p>
+        }
+        @if (courseId() && instructors() && !eligibleInstructors().length) {
+          <p class="mt-2 text-caption text-muted-foreground">No active instructors in the course’s department.</p>
+        }
+      </app-form-field>
+    </fieldset>
+  </form>
+  <ng-container drawer-footer>
+    <button type="submit" form="course-offering-editor" class="ui-button ui-button-primary"
+      [disabled]="saving() || form.invalid || !canSave()">{{ saving() ? 'Saving…' : 'Save offering' }}</button>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="saving()" (click)="dismissed.emit()">Cancel</button>
+  </ng-container>
+</app-form-drawer>

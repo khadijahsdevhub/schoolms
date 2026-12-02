@@ -1,0 +1,28 @@
+@let curriculum = result();
+@if (curriculum === undefined) {
+  <app-loading-state message="Loading programme curriculum" [compact]="true" />
+} @else if (curriculum === null) {
+  <app-alert message="Could not load this programme's curriculum." />
+} @else if (!curriculum.isConfigured) {
+  <p class="text-body text-muted-foreground">This programme's curriculum plan needs configuration.</p>
+} @else {
+  @for (level of levels(); track level.label) {
+    <details class="rounded-card border border-border">
+      <summary class="cursor-pointer rounded-card bg-subtle px-4 py-3 text-body font-semibold">{{ level.label }}</summary>
+      <div class="space-y-3 p-4">
+        @for (semester of level.semesters; track semester.slot.semesterPosition) {
+          <details class="rounded-card border border-border">
+            <summary class="cursor-pointer rounded-card bg-subtle px-4 py-3 text-body font-semibold">
+              {{ semesterLabel(semester.slot.semesterPosition) }}
+            </summary>
+            <div class="p-4">
+              <app-data-table [label]="level.label + ' ' + semesterLabel(semester.slot.semesterPosition)"
+                [columns]="columns" [rowKey]="rowKey" [rows]="semester.courses" [mobileCards]="true"
+                emptyLabel="No courses assigned to this slot." />
+            </div>
+          </details>
+        }
+      </div>
+    </details>
+  }
+}

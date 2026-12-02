@@ -1,0 +1,64 @@
+<app-section-card heading="Students">
+  <div class="flex flex-wrap items-center gap-3 rounded-card border border-border bg-subtle p-3 sm:p-4">
+    <label class="flex flex-wrap items-center gap-2 text-body font-semibold">
+      Level
+      <select #level class="ui-input" (change)="selectLevel(level.value)">
+        <option value="" [selected]="query().level === undefined">All levels</option>
+        @for (option of levels(); track option) {
+          <option [value]="option" [selected]="query().level === option">{{ option }} Level</option>
+        }
+      </select>
+    </label>
+    <button #addStudent type="button" class="ui-button ui-button-primary sm:ml-auto"
+      [disabled]="!canAdd()" [attr.aria-describedby]="canAdd() ? null : 'programme-student-permission'"
+      (click)="openAdd()">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> Add student
+    </button>
+    @if (!canAdd()) {
+      <span id="programme-student-permission" class="basis-full text-caption text-muted-foreground">
+        Adding students requires student management permission.
+      </span>
+    }
+  </div>
+  @let result = roster();
+  @if (result === null) {
+    <app-alert message="Could not load students for this programme." />
+    <button type="button" class="ui-button ui-button-secondary" (click)="changePage(query().page)">Retry</button>
+  } @else {
+    <app-data-table label="Programme students" [columns]="columns" [rows]="rows()" [rowKey]="studentKey"
+      [loading]="result === undefined" [mobileCards]="true" [showEmptyHeaders]="true"
+      loadingLabel="Loading programme students" emptyLabel="No students found for this selection.">
+      @if (result) {
+        <app-pagination table-footer label="Programme students pagination" [page]="result.page"
+          [pageSize]="result.pageSize" [total]="result.totalCount" [totalPages]="result.totalPages"
+          (pageChange)="changePage($event)" (pageSizeChange)="changePage(1, $event)" />
+      }
+    </app-data-table>
+  }
+</app-section-card>
+@if (adding()) {
+  <app-form-drawer heading="Add student" [busy]="saving()" [showFooter]="true"
+    [opener]="addStudent" (dismissed)="adding.set(false)">
+    <form id="programme-student-form" class="space-y-4 px-6 py-5" [formGroup]="form" (ngSubmit)="save()">
+      <p class="text-body text-muted-foreground">Use the ID of an existing student account.</p>
+      @if (error()) { <app-alert [message]="error()" /> }
+      <fieldset class="grid gap-4 sm:grid-cols-2" [disabled]="saving()">
+        <app-form-field class="sm:col-span-2" inputId="programme-user-id" label="User ID">
+          <input id="programme-user-id" class="ui-input w-full" type="number" min="1" step="1" formControlName="userId" required />
+        </app-form-field>
+        <app-form-field inputId="programme-admission-year" label="Admission year">
+          <input id="programme-admission-year" class="ui-input w-full" type="number" min="2000" max="9999" step="1" formControlName="admissionYear" required />
+        </app-form-field>
+        <app-form-field inputId="programme-student-level" label="Level">
+          <input id="programme-student-level" class="ui-input w-full" type="number" min="100" max="900" step="100" formControlName="level" required />
+        </app-form-field>
+      </fieldset>
+    </form>
+    <ng-container drawer-footer>
+      <button type="submit" form="programme-student-form" class="ui-button ui-button-primary" [disabled]="saving() || form.invalid">
+        {{ saving() ? 'Adding...' : 'Add student' }}
+      </button>
+      <button type="button" class="ui-button ui-button-secondary" [disabled]="saving()" (click)="adding.set(false)">Cancel</button>
+    </ng-container>
+  </app-form-drawer>
+}

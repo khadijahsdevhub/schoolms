@@ -1,0 +1,67 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Semesters">
+    <label class="grid gap-2 text-body font-semibold">
+      Academic session
+      <select #scope class="ui-input min-w-48" [disabled]="!sessions()?.length" (change)="selectedId.set(+scope.value)">
+        <option value="" disabled [selected]="!session()">Select an academic session</option>
+        @for (item of sessions() ?? []; track item.id) {
+          <option [value]="item.id" [selected]="item.id === session()?.id">{{ item.name }}</option>
+        }
+      </select>
+    </label>
+  </app-page-header>
+  <app-route-tabs [items]="tabs()" [ignoreQueryParams]="true" />
+  @let rows = result();
+  @if (sessions() === null || rows === null) {
+    <app-alert message="Could not load the semesters overview." />
+  } @else if (sessions()?.length === 0) {
+    <app-empty-state heading="No academic sessions found" />
+  } @else if (rows === undefined) {
+    <app-loading-state message="Loading semesters overview" />
+  } @else {
+    <section aria-label="Semester totals" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <app-stat-card label="Semesters" icon="fa-solid fa-calendar-days" [value]="rows.length" />
+      <app-stat-card label="In progress" icon="fa-solid fa-play" [value]="totals().inProgress" />
+      <app-stat-card label="Enrollment open" icon="fa-solid fa-users" [value]="totals().enrollmentOpen" />
+      <app-stat-card label="Upcoming" icon="fa-solid fa-hourglass" [value]="totals().upcoming" />
+    </section>
+    <app-section-card [heading]="'Teaching dates (' + session()?.name + ')'" headingIcon="fa-solid fa-graduation-cap" [tintedHeading]="false">
+      @if (rows.length) {
+        <ul class="grid gap-3 sm:grid-cols-2">
+          @for (row of rows; track row.id) {
+            @let phase = teachingPhase(row);
+            <li class="flex flex-wrap items-start justify-between gap-2 rounded-card border border-border bg-subtle p-4">
+              <div>
+                <a [routerLink]="['/admin/semesters', row.id]" class="font-semibold text-link">{{ row.name }}</a>
+                <p class="text-caption text-muted-foreground">{{ row.startDate | date:'mediumDate':'UTC' }} – {{ row.endDate | date:'mediumDate':'UTC' }}</p>
+              </div>
+              <app-status-badge [label]="phase.label" [tone]="phase.tone" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state heading="No semesters scheduled" />
+      }
+    </app-section-card>
+    <app-section-card [heading]="'Enrollment windows (' + session()?.name + ')'" headingIcon="fa-solid fa-users" [tintedHeading]="false">
+      @if (rows.length) {
+        <ul class="grid gap-3 sm:grid-cols-2">
+          @for (row of rows; track row.id) {
+            @let phase = enrollmentPhase(row);
+            <li class="flex flex-wrap items-start justify-between gap-2 rounded-card border border-border bg-subtle p-4">
+              <div>
+                <a [routerLink]="['/admin/semesters', row.id]" class="font-semibold text-link">{{ row.name }}</a>
+                @if (row.enrollmentStartDate && row.enrollmentEndDate) {
+                  <p class="text-caption text-muted-foreground">{{ row.enrollmentStartDate | date:'mediumDate':'UTC' }} – {{ row.enrollmentEndDate | date:'mediumDate':'UTC' }}</p>
+                }
+              </div>
+              <app-status-badge [label]="phase" [tone]="phase === 'Open' ? 'success' : phase === 'Upcoming' ? 'warning' : 'neutral'" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state heading="No enrollment windows scheduled" />
+      }
+    </app-section-card>
+  }
+</div>

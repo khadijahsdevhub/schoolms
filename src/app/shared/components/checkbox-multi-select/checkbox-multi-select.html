@@ -1,0 +1,54 @@
+<details class="relative">
+  <summary #trigger [attr.aria-label]="'Filter by ' + label() + ': ' + summary()"
+    class="flex min-h-control-compact w-fit max-w-full cursor-pointer list-none items-center gap-2 rounded-control bg-primary-tint px-2.5 text-caption font-bold text-primary focus-visible:outline-muted-foreground">
+    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+    <span class="min-w-0 truncate">{{ summary() }}</span>
+    <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+  </summary>
+  <fieldset class="selection-panel mt-2 rounded-card border border-border bg-surface p-2 shadow-panel">
+    <legend class="sr-only">{{ label() }}</legend>
+    @if (loading()) {
+      <p class="p-2 text-body text-muted-foreground" role="status">Loading {{ entities() }}...</p>
+    } @else if (loadFailed()) {
+      <p class="p-2 text-body text-muted-foreground" role="status">Could not load {{ entities() }}.</p>
+    } @else if (!options().length) {
+      <p class="p-2 text-body text-muted-foreground">No {{ entities() }} available.</p>
+    } @else {
+      <div class="relative mb-2">
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-caption text-muted-foreground" aria-hidden="true">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </span>
+        <input #filterSearch type="search" class="ui-input w-full pl-8 text-caption" placeholder="Search values"
+          [attr.aria-label]="'Search ' + entities()" [value]="search()" (input)="search.set(filterSearch.value)" />
+      </div>
+      <div class="max-h-64 space-y-1 overflow-y-auto">
+        @for (option of matches(); track option.id) {
+          <label class="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-caption hover:bg-primary-tint focus-within:bg-primary-tint"
+            [class.bg-primary-tint]="selectedIds().includes(option.id)">
+            <input #checkbox type="checkbox" class="accent-primary" [checked]="selectedIds().includes(option.id)"
+              (change)="toggle(option.id, checkbox.checked)" />
+            <span>{{ option.name }}</span>
+          </label>
+        } @empty {
+          <p class="p-2 text-caption text-muted-foreground" role="status">No matching {{ entities() }}.</p>
+        }
+      </div>
+    }
+  </fieldset>
+</details>
+<ng-template #chipRow>
+  @if (chips().length) {
+    <div class="flex w-full flex-wrap items-center gap-2" role="group" [attr.aria-label]="'Selected ' + entities()">
+      @for (chip of chips(); track chip.id) {
+        <button type="button"
+          class="ui-button ui-button-quiet min-h-control-compact max-w-full gap-2 rounded-full border-border bg-primary-tint px-2.5 text-caption"
+          [attr.aria-label]="'Remove ' + chip.name" (click)="trigger.focus(); toggle(chip.id, false)">
+          <span class="min-w-0 break-words text-start">{{ chip.name }}</span>
+          <i class="fa-solid fa-xmark shrink-0" aria-hidden="true"></i>
+        </button>
+      }
+      <button type="button" class="ui-button ui-button-quiet min-h-control-compact text-caption"
+        (click)="trigger.focus(); selectionChange.emit([])">Clear all</button>
+    </div>
+  }
+</ng-template>

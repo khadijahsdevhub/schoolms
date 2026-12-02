@@ -1,0 +1,94 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header
+    heading="Programmes"
+    description="Review programme totals and student distribution."
+    workspace="ADMIN PORTAL"
+  >
+    <app-checkbox-multi-select
+      #departmentFilter
+      label="departments"
+      entity="department"
+      entities="departments"
+      [options]="departments() ?? []"
+      [selectedIds]="selected()"
+      [loading]="departments() === undefined"
+      [loadFailed]="departments() === null"
+      (selectionChange)="selected.set($event)"
+    />
+  </app-page-header>
+  <ng-container [ngTemplateOutlet]="departmentFilter.chipRow() ?? null" />
+  <app-route-tabs [items]="views" [ignoreQueryParams]="true" />
+  @let result = overview();
+  @if (result === undefined) {
+    <app-loading-state message="Loading programme overview" />
+  } @else if (result === null) {
+    <app-alert message="Could not load the programme overview." />
+    <button
+      type="button"
+      class="ui-button ui-button-secondary"
+      (click)="selected.set([...selected()])"
+    >
+      Retry
+    </button>
+  } @else {
+    <div class="space-y-6 px-1 pt-4 pb-2 sm:px-2 sm:pt-5">
+      <section aria-label="Programme totals" class="grid gap-4 sm:grid-cols-3">
+        <app-stat-card
+          label="Programmes"
+          icon="fa-solid fa-graduation-cap"
+          [value]="result.totals.programmeCount"
+        />
+        <app-stat-card
+          label="Departments represented"
+          icon="fa-solid fa-sitemap"
+          [value]="result.totals.departmentCount"
+        />
+        <app-stat-card
+          label="Students"
+          icon="fa-solid fa-users"
+          [value]="result.totals.studentCount"
+        />
+      </section>
+      <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <app-section-card heading="Students by programme">
+          @let bars = studentsByProgramme();
+          @if (bars === undefined) {
+            <app-loading-state message="Loading programme chart" [compact]="true" />
+          } @else if (bars === null) {
+            <app-alert message="Could not load programme names for the chart." />
+          } @else {
+            <app-metric-bars [items]="bars" axisLabel="Number of students" [previewLimit]="4" />
+          }
+        </app-section-card>
+        <app-section-card heading="Programmes by degree type">
+          @if (result.degreeTypeBreakdown.length) {
+            <dl class="space-y-3">
+              @for (degree of result.degreeTypeBreakdown; track degree.degreeType) {
+                <div
+                  class="flex items-center justify-between gap-3 rounded-card border border-border bg-subtle p-3"
+                >
+                  <dt class="flex min-w-0 items-center gap-3 text-body font-semibold">
+                    <span
+                      class="grid size-control-compact shrink-0 place-items-center rounded-control bg-primary-tint text-link"
+                      aria-hidden="true"
+                    >
+                      <i class="fa-solid fa-graduation-cap"></i>
+                    </span>
+                    <span class="min-w-0 break-words">{{ degree.degreeType }}</span>
+                  </dt>
+                  <dd class="text-h2 font-bold tabular-nums">{{ degree.programmeCount }}</dd>
+                </div>
+              }
+            </dl>
+          } @else {
+            <p class="text-body text-muted-foreground">No degree types in this selection.</p>
+          }
+        </app-section-card>
+      </div>
+    </div>
+  }
+  <app-section-card class="block px-1 sm:px-2" heading="Programmes to review">
+    <app-status-badge section-actions label="Coming Soon" tone="warning" />
+    <p class="text-body text-muted-foreground">Programmes that need review will appear here.</p>
+  </app-section-card>
+</div>

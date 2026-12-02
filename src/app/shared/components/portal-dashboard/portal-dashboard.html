@@ -1,0 +1,129 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header
+    [workspace]="workspace() + (academicSession() ? ' · ' + academicSession() : '')"
+    [heading]="greeting()"
+    [description]="description()"
+  >
+    <button
+      #calendarButton
+      type="button"
+      class="ui-button ui-button-secondary"
+      (click)="calendarOpen.set(true)"
+    >
+      <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+      Academic calendar
+    </button>
+  </app-page-header>
+
+  <section
+    class="dashboard-banner relative isolate overflow-hidden rounded-panel bg-navy px-6 py-9 text-on-navy shadow-panel sm:px-10"
+  >
+    <img class="campus-image" src="images/campusflow-login-banner.png" alt="" />
+    <div class="relative max-w-lg md:max-w-[55%]">
+      <h2 class="text-h1 font-bold tracking-tight">{{ bannerHeading() }}</h2>
+      <p class="mt-2 text-body">{{ heading() }}</p>
+      @if (quickActions()[0]; as action) {
+        <a class="ui-button ui-button-secondary mt-5" [routerLink]="action.route">
+          {{ action.label }}
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      }
+    </div>
+  </section>
+
+  <section aria-label="Dashboard analytics">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      @for (metric of metrics(); track metric.label) {
+        <app-stat-card
+          [label]="metric.label"
+          [icon]="metric.icon"
+          [value]="metric.value"
+          [format]="metric.format"
+        />
+      }
+    </div>
+  </section>
+
+  @if (calendarOpen()) {
+    <app-form-drawer
+      heading="Academic calendar"
+      closeLabel="Close calendar"
+      [opener]="calendarButton"
+      (dismissed)="calendarOpen.set(false)"
+    >
+      <app-section-card class="m-6" [heading]="calendarDescription()">
+        @if (calendar(); as entries) {
+          @if (entries.length) {
+            <ul class="divide-y divide-border">
+              @for (entry of entries; track $index) {
+                <li class="py-3">
+                  <p class="font-semibold text-text">{{ entry.title }}</p>
+                  <p class="text-body text-muted-foreground">
+                    {{ entry.start | date: (entry.dateOnly ? 'mediumDate' : 'medium') : '+0100' }}
+                    &ndash;
+                    {{ entry.end | date: (entry.dateOnly ? 'mediumDate' : 'medium') : '+0100' }}
+                  </p>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-empty-state heading="No dates to display." />
+          }
+        } @else if (calendar() === undefined) {
+          <app-loading-state message="Loading calendar" />
+        } @else {
+          <app-empty-state heading="Calendar dates are unavailable." />
+        }
+      </app-section-card>
+    </app-form-drawer>
+  }
+
+  @if (quickActions().length) {
+    <section aria-labelledby="dashboard-quick-actions">
+      <h2 id="dashboard-quick-actions" class="mb-3 text-h2 font-semibold text-text">
+        Quick actions
+      </h2>
+      <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        @for (item of quickActions(); track item.route) {
+          <li>
+            <a
+              class="flex min-h-control items-center gap-4 rounded-card border border-border bg-surface p-4 font-semibold text-link shadow-card hover:bg-subtle"
+              [routerLink]="item.route"
+            >
+              <span
+                class="grid size-control-compact shrink-0 place-items-center rounded-control bg-primary-tint"
+                aria-hidden="true"
+              >
+                <i [class]="item.icon"></i>
+              </span>
+              {{ item.label }}
+              <i class="fa-solid fa-arrow-right ml-auto" aria-hidden="true"></i>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @for (group of upcomingGroups(); track group.title) {
+    <section>
+      <h2 class="mb-3 text-h2 font-semibold text-text">{{ group.title }}</h2>
+      <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        @for (item of group.items; track item.route) {
+          <li class="flex items-center gap-4 rounded-card border border-border bg-surface p-4">
+            <span
+              class="grid size-control-compact shrink-0 place-items-center rounded-control bg-primary-tint text-link"
+              aria-hidden="true"
+            >
+              <i [class]="item.icon"></i>
+            </span>
+            <div class="min-w-0">
+              <p class="text-body font-semibold text-text">{{ item.label }}</p>
+              <p class="mt-1 text-caption text-muted-foreground">Coming soon</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

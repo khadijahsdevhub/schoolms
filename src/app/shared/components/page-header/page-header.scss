@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+
+.description {
+  color: var(--color-muted-foreground);
+}
+
+.workspace {
+  color: var(--color-accent-deep);
+}
+
+.featured {
+  padding: 2rem 1.5rem;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(
+    115deg,
+    var(--color-navy),
+    color-mix(in srgb, var(--color-secondary) 35%, var(--color-navy))
+  );
+  color: var(--color-on-navy);
+
+  .workspace {
+    color: var(--color-accent);
+  }
+
+  .description {
+    color: color-mix(in srgb, var(--color-on-navy) 78%, transparent);
+  }
+}

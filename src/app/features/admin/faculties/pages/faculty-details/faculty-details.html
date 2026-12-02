@@ -1,0 +1,102 @@
+<div class="mx-auto max-w-7xl space-y-5">
+  @let faculty = record();
+  <div #focusAnchor tabindex="-1">
+    <app-page-header
+      workspace="ADMIN PORTAL"
+      [heading]="isFaculty(faculty) ? faculty.name : 'Faculty details'"
+      description="View the faculty's information and related departments."
+    >
+      <ng-container heading-badge>
+        @if (isFaculty(faculty)) {
+          <span class="rounded-full bg-primary-soft px-3 py-1 text-body font-bold text-link">{{ faculty.code }}</span>
+        }
+      </ng-container>
+      @if (isFaculty(faculty) && faculty.departments) {
+        <button
+          type="button"
+          class="ui-button ui-button-primary"
+          (click)="saveError.set(''); editing.set(true)"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit faculty
+        </button>
+      }
+    </app-page-header>
+  </div>
+  @if (notice()) {
+    <app-toast [message]="notice()" (dismissed)="notice.set('')" />
+  }
+  @if (isFaculty(faculty)) {
+    @if (editing()) {
+      <app-form-drawer
+        heading="Edit faculty"
+        [subtitle]="faculty.name"
+        [busy]="saving()"
+        [showFooter]="true"
+        [focusFallback]="focusAnchor"
+        (dismissed)="editing.set(false)"
+      >
+        <app-faculty-form
+          formId="faculty-details-editor"
+          [initialFields]="faculty"
+          [saving]="saving()"
+          [saveError]="saveError()"
+          (submitted)="save(faculty.id, $event)"
+        />
+        <ng-container drawer-footer>
+          <button
+            type="submit"
+            form="faculty-details-editor"
+            class="ui-button ui-button-primary"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Saving...' : 'Save faculty' }}
+          </button>
+          <button
+            type="button"
+            class="ui-button ui-button-secondary"
+            [disabled]="saving()"
+            (click)="editing.set(false)"
+          >
+            Cancel
+          </button>
+        </ng-container>
+      </app-form-drawer>
+    }
+    @if (faculty.departments; as departments) {
+      <section aria-label="Faculty totals" class="grid grid-cols-2 gap-4 py-5 sm:gap-5 lg:grid-cols-4">
+        <app-stat-card label="Departments" icon="fa-solid fa-sitemap" [value]="faculty.departmentCount ?? null" />
+        <app-stat-card label="Programmes" icon="fa-solid fa-graduation-cap" [value]="faculty.programmeCount ?? null" />
+        <app-stat-card label="Students" icon="fa-solid fa-users" [value]="faculty.studentCount ?? null" />
+        <app-stat-card label="Instructors" icon="fa-solid fa-person-chalkboard" [value]="faculty.teacherCount ?? null" />
+      </section>
+      <div class="grid items-start gap-5 xl:grid-cols-2">
+        <app-section-card heading="Students by department">
+          <app-metric-bars [items]="studentBreakdown()" axisLabel="Number of students" />
+          <div class="flex justify-end pt-2"><a  routerLink="/admin/departments/overview" aria-label="See more about students by department" class="text-body font-semibold text-link">See more</a></div>
+        </app-section-card>
+        <app-section-card heading="Instructors by department">
+          <app-metric-bars [items]="instructorBreakdown()" axisLabel="Number of instructors" />
+          <div class="flex justify-end pt-2"><a  routerLink="/admin/departments/overview" aria-label="See more about instructors by department" class="text-body font-semibold text-link">See more</a></div>
+        </app-section-card>
+      </div>
+      <app-section-card class="block mt-5" heading="Related departments">
+        <app-data-table label="Related departments" [columns]="departmentColumns"
+          [rowKey]="departmentKey" [rows]="departments" [mobileCards]="true"
+          emptyLabel="No departments are linked to this faculty." />
+        <div class="flex justify-end pt-2">
+          <a routerLink="/admin/departments" aria-label="See more departments" class="text-body font-semibold text-link">See more</a>
+        </div>
+      </app-section-card>
+      <app-section-card class="block mt-5" heading="Related information">
+        <app-status-badge section-actions label="Coming Soon" tone="warning" />
+        <app-activity-timeline [entries]="relatedInformation" />
+      </app-section-card>
+    }
+  } @else if (faculty === undefined) {
+    <app-loading-state message="Loading faculty details" />
+  } @else {
+    <app-alert
+      [message]="faculty === 'not-found' ? 'Faculty not found.' : 'Could not load faculty details.'"
+    />
+  }
+</div>

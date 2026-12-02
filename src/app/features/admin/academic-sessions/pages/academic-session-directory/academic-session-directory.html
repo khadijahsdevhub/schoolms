@@ -1,0 +1,49 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Academic Sessions">
+    <button #addButton type="button" class="ui-button ui-button-primary" (click)="editor.set({ session: null, opener: addButton })">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> New session
+    </button>
+  </app-page-header>
+  @if (editor(); as entry) {
+    <app-academic-session-editor [session]="entry.session" [opener]="entry.opener" [focusFallback]="addButton"
+      (saved)="onSaved()" (dismissed)="editor.set(null)" />
+  }
+  @if (pendingDelete() || deleteError()) {
+    <app-confirm-dialog [heading]="deleteError() ? 'Could not delete session' : 'Delete academic session'"
+      [message]="deleteError() || 'Delete the ' + pendingDelete()?.name + ' academic session?'"
+      [cancelLabel]="deleteError() ? 'Close' : 'Cancel'" confirmLabel="Delete session"
+      [destructive]="true" [busy]="deleting()" [dismissOnly]="!!deleteError()" [focusFallback]="addButton"
+      (confirmed)="deleteSession()" (cancelled)="pendingDelete.set(null); deleteError.set('')" />
+  }
+  <app-route-tabs [items]="tabs" />
+  <app-section-card heading="Session directory">
+    <div class="flex flex-wrap items-center gap-3">
+      <input #searchInput type="search" class="ui-input min-w-0 flex-1 basis-48"
+        placeholder="Search sessions (e.g. 2026/2027)" aria-label="Search sessions by name"
+        [value]="query().search" (input)="search(searchInput.value)" />
+      <app-checkbox-multi-select #phaseFilter label="phases" entity="phase" entities="phases"
+        [options]="phases" [selectedIds]="query().phaseIds" (selectionChange)="selectPhases($event)" />
+    </div>
+    <ng-container [ngTemplateOutlet]="phaseFilter.chipRow() ?? null" />
+    @let page = result();
+    @if (page === null) {
+      <app-alert message="Could not load academic sessions." />
+    } @else {
+      <ng-template #start let-row>{{ row.startDate | date: 'mediumDate':'UTC' }}</ng-template>
+      <ng-template #end let-row>{{ row.endDate | date: 'mediumDate':'UTC' }}</ng-template>
+      <ng-template #phaseCell let-row>
+        @let status = phase(row);
+        <app-status-badge [label]="status.label" [tone]="status.tone" />
+      </ng-template>
+      <app-data-table label="Academic sessions" [columns]="columns(start, end, phaseCell)"
+        [rows]="page?.academicSessions ?? []" [rowKey]="rowKey" [mobileCards]="true"
+        [actions]="actions" [desktopActionMenu]="true" (actionSelected)="onAction($event)"
+        [sort]="query()" (sortSelected)="sort($event)" [loading]="page === undefined"
+        loadingLabel="Loading academic sessions" emptyLabel="No academic sessions match the current filters." />
+      @if (page) {
+        <app-pagination label="Academic sessions pagination" [page]="page.page" [pageSize]="page.pageSize"
+          [total]="page.totalCount" [totalPages]="page.totalPages" (pageChange)="changePage($event)" />
+      }
+    }
+  </app-section-card>
+</div>

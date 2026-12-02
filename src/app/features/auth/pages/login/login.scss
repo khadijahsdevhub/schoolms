@@ -1,0 +1,33 @@
+
+:host {
+  display: block;
+}
+
+.login-banner-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+.login-banner::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #141139 15%, #141139db 52%, #14113933);
+  content: '';
+}
+
+@media (min-width: 48rem) {
+  .login-banner {
+    min-height: clamp(38rem, 85dvh, 48rem);
+  }
+
+  .login-banner::before {
+    background: linear-gradient(180deg, #14113955, transparent 70%);
+  }
+}
+

@@ -1,0 +1,50 @@
+<app-form-drawer [heading]="programme() ? 'Edit programme' : 'Add programme'"
+  [subtitle]="programme() ? titleFor(programme()!) : ''" [busy]="saving()" [showFooter]="true"
+  [opener]="opener()" [focusFallback]="focusFallback()" (dismissed)="dismissed.emit()">
+  <form id="programme-editor" class="space-y-5 px-6 py-5" [formGroup]="form" (ngSubmit)="save()">
+    @if (error()) { <app-alert [message]="error()" /> }
+    <fieldset [disabled]="saving()" class="grid gap-4 sm:grid-cols-2">
+      <app-form-field inputId="programme-name" label="Name">
+        <input id="programme-name" class="ui-input w-full" formControlName="name" maxlength="100" required />
+      </app-form-field>
+      <app-form-field inputId="programme-code" label="Code">
+        <input id="programme-code" class="ui-input w-full" formControlName="code" maxlength="10" required />
+      </app-form-field>
+      <app-form-field class="sm:col-span-2" inputId="programme-department" label="Department">
+        <select id="programme-department" class="ui-input w-full" formControlName="departmentId" required>
+          <option [ngValue]="0" disabled>Select a department</option>
+          @if (programme(); as record) {
+            <option [ngValue]="record.departmentId">{{ record.departmentName }}</option>
+          }
+          @for (department of departments(); track department.id) {
+            @if (department.id !== programme()?.departmentId) {
+              <option [ngValue]="department.id">{{ department.name }}</option>
+            }
+          }
+        </select>
+      </app-form-field>
+      <app-form-field inputId="programme-study" label="Study type">
+        <select id="programme-study" class="ui-input w-full" formControlName="studyType">
+          @for (type of studyTypes; track type) { <option [value]="type">{{ type }}</option> }
+        </select>
+      </app-form-field>
+      <app-form-field inputId="programme-degree" label="Degree type">
+        <input id="programme-degree" class="ui-input w-full" [value]="degrees[form.controls.studyType.value]" readonly />
+      </app-form-field>
+      <app-form-field inputId="programme-duration" label="Duration (years)">
+        <input id="programme-duration" class="ui-input w-full" type="number" min="1" max="10" step="1"
+          formControlName="durationInYears" required />
+      </app-form-field>
+      <app-form-field inputId="programme-credits" label="Required credit units">
+        <input id="programme-credits" class="ui-input w-full" type="number" min="0" max="2147483647" step="1"
+          formControlName="requiredCreditUnits" required />
+      </app-form-field>
+    </fieldset>
+  </form>
+  <ng-container drawer-footer>
+    <button type="submit" form="programme-editor" class="ui-button ui-button-primary" [disabled]="saving() || form.invalid">
+      {{ saving() ? 'Saving...' : programme() ? 'Save programme' : 'Add programme' }}
+    </button>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="saving()" (click)="dismissed.emit()">Cancel</button>
+  </ng-container>
+</app-form-drawer>
