@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { readPagedList } from '../../../../core/services/read-paged-list';
 import { map, timeout } from 'rxjs';
 import { apiConfig } from '../../../../core/config/api.config';
 import { CourseClassification } from '../../programmes/models/curriculum.model';
@@ -91,6 +92,10 @@ interface CourseOfferingPage {
 })
 export class CourseOfferingService {
   private readonly url = `${apiConfig.baseUrl}/CourseOfferings`;
+
+  lookup() {
+    return readPagedList<CourseOffering>(this.http, this.url, 'courseOfferings', { sortBy: 'courseName' });
+  }
 
   constructor(private readonly http: HttpClient) {}
 

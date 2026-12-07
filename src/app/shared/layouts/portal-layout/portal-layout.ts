@@ -30,6 +30,7 @@ export class PortalLayout {
   readonly pageName = signal('Dashboard');
 
   readonly portalName: string;
+  readonly portal: PortalType;
   readonly navigationGroups: SidebarNavGroup[];
   readonly userName = computed(() => this.authService.displayName() ?? 'User');
 
@@ -47,6 +48,7 @@ export class PortalLayout {
       throw new Error('Invalid portal configuration.');
     }
 
+    this.portal = portal;
     this.portalName = this.getPortalName(portal);
     this.navigationGroups = portalNavigation[portal];
 

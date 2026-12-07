@@ -1,0 +1,52 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Teachers">
+    <a class="ui-button ui-button-primary" routerLink="/admin/teacher-invitations" [queryParams]="{ invite: 1 }">
+      <i class="fa-solid fa-envelope" aria-hidden="true"></i> Invite teacher
+    </a>
+  </app-page-header>
+  <app-route-tabs [items]="views" [ignoreQueryParams]="true" />
+  <app-section-card heading="Teacher directory">
+    <div class="flex flex-wrap items-end gap-4">
+      <label class="min-w-0 flex-1 basis-56">
+        <span class="mb-1 block text-body font-medium">Search</span>
+        <input #search type="search" class="ui-input w-full" placeholder="Teacher name or email"
+          maxlength="100" (input)="filter('search', search.value)" />
+      </label>
+      <app-searchable-select class="min-w-48" label="Faculty" placeholder="All faculties" searchPlaceholder="Search faculties"
+        [options]="facultyOptions()" [selectedId]="query().facultyId" [disabled]="facultyOptions().length < 2"
+        (selectionChange)="selectFaculty($event)" />
+      <app-searchable-select class="min-w-48" label="Department" placeholder="All departments" searchPlaceholder="Search departments"
+        [options]="departmentOptions()" [selectedId]="query().departmentId" [disabled]="departmentOptions().length < 2"
+        (selectionChange)="filter('departmentId', $event)" />
+      <label class="grid min-w-40 gap-1 text-body font-semibold">
+        Account status
+        <select #status class="ui-input w-full" [value]="query().statusId" (change)="filter('statusId', +status.value)">
+          <option value="0">All statuses</option>
+          <option value="1">Active</option>
+          <option value="2">Inactive</option>
+        </select>
+      </label>
+    </div>
+    @if (filtersUnavailable()) { <app-alert message="Could not load some teacher filter options." /> }
+    @let page = result();
+    @if (page === null) {
+      <app-alert message="Could not load teachers." />
+      <button type="button" class="ui-button ui-button-secondary" (click)="retry()">Retry</button>
+    } @else {
+      <ng-template #nameCell let-row>
+        <a [routerLink]="['/admin/teachers', row.id]" class="font-semibold text-link">{{ row.firstName }} {{ row.lastName }}</a>
+      </ng-template>
+      <ng-template #statusCell let-row>
+        <app-status-badge [label]="row.isActive ? 'Active' : 'Inactive'" [tone]="row.isActive ? 'success' : 'neutral'" />
+      </ng-template>
+      <app-data-table label="Teacher directory" [columns]="columns(nameCell, statusCell)" [rows]="rows()"
+        [rowKey]="rowKey" [mobileCards]="true" [actions]="actions" [desktopActionMenu]="true" (actionSelected)="view($event)"
+        [sort]="query()" (sortSelected)="sort($event)" [loading]="page === undefined"
+        loadingLabel="Loading teachers" emptyLabel="No teachers match the current filters." />
+      @if (page) {
+        <app-pagination label="Teacher directory pagination" [page]="page.page" [pageSize]="page.pageSize"
+          [total]="page.totalCount" [totalPages]="page.totalPages" (pageChange)="changePage($event)" />
+      }
+    }
+  </app-section-card>
+</div>

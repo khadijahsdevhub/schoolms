@@ -1,0 +1,46 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Enrollments">
+    @if (semester(); as term) {
+      <label class="grid gap-1 text-body font-medium">
+        Semester
+        <select #picker class="ui-input" (change)="selectedId.set(+picker.value)">
+          @for (item of semesters(); track item.id) {
+            <option [value]="item.id" [selected]="item.id === term.id">{{ item.name }}</option>
+          }
+        </select>
+      </label>
+    }
+  </app-page-header>
+  <app-route-tabs [items]="views" [ignoreQueryParams]="true" />
+  @if (semesters() === undefined) {
+    <app-loading-state message="Loading semesters" />
+  } @else if (semesters() === null) {
+    <app-alert message="Could not load semesters." />
+  } @else if (semester(); as term) {
+    <app-section-card heading="Enrollment window" headingIcon="fa-solid fa-calendar-check">
+      @if (windowStatus(); as window) {
+        <app-status-badge section-actions [label]="window.label" [tone]="window.tone" />
+      }
+      <p class="font-semibold">{{ term.name }}</p>
+      <p class="text-body text-muted-foreground">{{ term.enrollmentStartDate | date:'mediumDate':'UTC' }} – {{ term.enrollmentEndDate | date:'mediumDate':'UTC' }}</p>
+    </app-section-card>
+    @let overview = result();
+    @if (overview === null) {
+      <app-alert message="Could not load the enrollment overview." />
+    } @else {
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <app-stat-card label="Enrollment records" icon="fa-solid fa-users" [value]="overview?.totals?.totalCount ?? undefined" />
+        <app-stat-card label="Enrolled" icon="fa-solid fa-user-check" [value]="overview?.totals?.enrolledCount ?? undefined" />
+        <app-stat-card label="Dropped" icon="fa-solid fa-user-minus" [value]="overview?.totals?.droppedCount ?? undefined" />
+        <app-stat-card label="Completed" icon="fa-solid fa-circle-check" [value]="overview?.totals?.completedCount ?? undefined" />
+      </div>
+      <app-section-card heading="Enrollments by course offering" headingIcon="fa-solid fa-layer-group">
+        <a section-actions routerLink="/admin/enrollments" [queryParams]="{ semesterId: term.id }" class="text-link font-semibold">View directory</a>
+        <app-data-table label="Enrollments by course offering" [columns]="columns" [rows]="rows()" [rowKey]="rowKey"
+          [loading]="overview === undefined" [mobileCards]="true" emptyLabel="No offerings in this semester." />
+      </app-section-card>
+    }
+  } @else {
+    <app-empty-state heading="No semesters available" />
+  }
+</div>

@@ -1,0 +1,62 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Teacher Invitations">
+    <button #invite type="button" class="ui-button ui-button-primary" (click)="toggleInvite(true)">
+      <i class="fa-solid fa-envelope" aria-hidden="true"></i> Invite teacher
+    </button>
+  </app-page-header>
+  @if (inviting()) {
+    <app-teacher-invite [opener]="invite" (issued)="onIssued($event)" (dismissed)="toggleInvite(false)" />
+  }
+  @if (issued(); as invitation) {
+    <app-section-card heading="Invitation ready">
+      <button section-actions type="button" class="ui-button ui-button-quiet" (click)="issued.set(null)">Dismiss</button>
+      <p class="text-body">Share this token securely with {{ invitation.email }}. It expires {{ invitation.expiresAtUtc | date:'medium':'UTC' }} UTC.</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <input class="ui-input min-w-0 flex-1 basis-56" aria-label="Invitation token" readonly [value]="invitation.token" />
+        <button type="button" class="ui-button ui-button-secondary" (click)="copyToken(invitation)">
+          <i class="fa-solid fa-copy" aria-hidden="true"></i> Copy token
+        </button>
+      </div>
+      @if (copyStatus()) { <p class="text-caption text-muted-foreground" role="status">{{ copyStatus() }}</p> }
+    </app-section-card>
+  }
+  @if (notice()) { <app-alert variant="success" [message]="notice()" /> }
+  @if (actionError()) { <app-alert [message]="actionError()" /> }
+  @if (pending(); as entry) {
+    <app-confirm-dialog [heading]="entry.action === 'resend' ? 'Resend invitation' : 'Revoke invitation'"
+      [message]="entry.action === 'resend'
+        ? 'Issue a new token for ' + entry.row.email + '? Any previous token for this invitation will no longer work.'
+        : 'Revoke the invitation for ' + entry.row.email + '? The token will no longer work.'"
+      [confirmLabel]="entry.action === 'resend' ? 'Resend' : 'Revoke'" [destructive]="entry.action === 'revoke'"
+      [busy]="busy()" [focusFallback]="invite" (confirmed)="confirmAction()" (cancelled)="pending.set(null)" />
+  }
+  <app-section-card heading="Invitation directory">
+    <label class="grid w-fit gap-1 text-body">
+      Status
+      <select #filter class="ui-input min-w-48" (change)="selectStatus(filter.value)">
+        <option value="">All statuses</option>
+        @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+      </select>
+    </label>
+    @let page = result();
+    @if (page === null) {
+      <app-alert message="Could not load teacher invitations." />
+      <button type="button" class="ui-button ui-button-secondary" (click)="changePage(query().page)">Retry</button>
+    } @else {
+      <ng-template #created let-row>{{ row.createdAtUtc | date:'medium':'UTC' }} UTC</ng-template>
+      <ng-template #expires let-row>{{ row.expiresAtUtc | date:'medium':'UTC' }} UTC</ng-template>
+      <ng-template #status let-row>
+        <app-status-badge [label]="row.status" [tone]="row.status === 'Accepted' ? 'success' : row.status === 'Pending' ? 'warning' : 'neutral'" />
+      </ng-template>
+      <app-data-table label="Teacher invitations" [columns]="columns(created, expires, status)"
+        [rows]="page?.teacherInvitations ?? []" [rowKey]="rowKey" [mobileCards]="true" [actions]="actions"
+        [desktopActionMenu]="true" [actionsDisabled]="busy()" (actionSelected)="onAction($event)"
+        [sort]="query()" (sortSelected)="sort($event)" [loading]="page === undefined"
+        loadingLabel="Loading invitations" emptyLabel="No invitations found." />
+      @if (page) {
+        <app-pagination label="Teacher invitations pagination" [page]="page.page" [pageSize]="page.pageSize"
+          [total]="page.totalCount" [totalPages]="page.totalPages" (pageChange)="changePage($event)" />
+      }
+    }
+  </app-section-card>
+</div>

@@ -67,20 +67,20 @@
         <p class="px-3 py-2 text-caption font-semibold uppercase text-muted-foreground">
           Your workspace
         </p>
-        <button
-          type="button"
+        <a
+          [routerLink]="['/' + portal(), 'profile']"
           class="account-action"
-          (click)="account.open = false; accountPanel.set('profile')"
+          (click)="account.open = false"
         >
           <i class="fa-solid fa-user" aria-hidden="true"></i> My Profile
-        </button>
-        <button
-          type="button"
+        </a>
+        <a
+          [routerLink]="['/' + portal(), 'settings']"
           class="account-action"
-          (click)="account.open = false; accountPanel.set('settings')"
+          (click)="account.open = false"
         >
           <i class="fa-solid fa-gear" aria-hidden="true"></i> Account Settings
-        </button>
+        </a>
         <button type="button" class="account-action" (click)="themeService.toggle()">
           <i
             class="fa-solid"
@@ -102,48 +102,5 @@
       </div>
     </details>
 
-    @if (accountPanel(); as panel) {
-      <app-form-drawer
-        [heading]="panel === 'profile' ? 'My Profile' : 'Account Settings'"
-        closeLabel="Close account panel"
-        [opener]="accountTrigger"
-        (dismissed)="accountPanel.set(null)"
-      >
-        <div class="space-y-4 p-6">
-          @if (panel === 'profile') {
-            <app-section-card heading="Account information">
-              <dl class="grid gap-4 text-body sm:grid-cols-2">
-                <div>
-                  <dt class="text-muted-foreground">Name</dt>
-                  <dd class="font-semibold">{{ userName() }}</dd>
-                </div>
-                <div>
-                  <dt class="text-muted-foreground">Role</dt>
-                  <dd class="font-semibold">{{ userRole() }}</dd>
-                </div>
-              </dl>
-            </app-section-card>
-          } @else {
-            <app-section-card heading="Appearance">
-              <button
-                type="button"
-                class="ui-button ui-button-secondary"
-                (click)="themeService.toggle()"
-              >
-                <i
-                  class="fa-solid"
-                  [class.fa-sun]="themeService.theme() === 'dark'"
-                  [class.fa-moon]="themeService.theme() === 'light'"
-                  aria-hidden="true"
-                ></i>
-                {{
-                  themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
-                }}
-              </button>
-            </app-section-card>
-          }
-        </div>
-      </app-form-drawer>
-    }
   </div>
 </header>

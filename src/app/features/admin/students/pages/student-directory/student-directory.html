@@ -1,0 +1,67 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Students">
+    <button #register type="button" class="ui-button ui-button-primary" [disabled]="!programmes()?.length" (click)="opener.set(register)">
+      <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Register student
+    </button>
+  </app-page-header>
+  <app-route-tabs [items]="views" [ignoreQueryParams]="true" />
+  @if (opener(); as trigger) {
+    <app-student-editor [programmes]="programmes() ?? []" [initialProgramme]="programmeId()" [opener]="trigger"
+      (saved)="onRegistered($event)" (dismissed)="opener.set(undefined)" />
+  }
+  <app-section-card heading="Student directory">
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="min-w-0 flex-1 basis-56">
+        <span class="mb-1 block text-body font-medium">Search</span>
+        <input #search type="search" class="ui-input w-full" placeholder="Name, email or matric number"
+          maxlength="100" (input)="setFilter('searchTerm', search.value)" />
+      </label>
+      <app-searchable-select class="min-w-48" label="Programme" placeholder="All programmes"
+        searchPlaceholder="Search by programme name or code" [options]="programmeOptions()"
+        [selectedId]="programmeId() ?? 0" [disabled]="!programmes()" (selectionChange)="setProgramme($event)" />
+      <label class="grid gap-1 text-body">
+        Level
+        <select #level class="ui-input" (change)="setFilter('level', level.value)">
+          <option value="">All levels</option>
+          @for (option of levels; track option) { <option [value]="option">{{ option }}</option> }
+        </select>
+      </label>
+      <label class="grid gap-1 text-body">
+        Admission year
+        <select #year class="ui-input" (change)="setFilter('admissionYear', year.value)">
+          <option value="">All years</option>
+          @for (option of years; track option) { <option [value]="option">{{ option }}</option> }
+        </select>
+      </label>
+      <label class="grid gap-1 text-body">
+        Account status
+        <select #status class="ui-input" (change)="setFilter('isActive', status.value)">
+          <option value="">All statuses</option><option value="true">Active</option><option value="false">Inactive</option>
+        </select>
+      </label>
+    </div>
+    @if (programmes() === null) { <app-alert message="Could not load programmes." /> }
+    @let page = result();
+    @if (typeof page === 'string') {
+      <app-alert [message]="page" />
+      <button type="button" class="ui-button ui-button-secondary" (click)="changePage(query().page)">Retry</button>
+    } @else {
+      <ng-template #nameCell let-row>
+        <a [routerLink]="['/admin/students', row.id]" class="font-semibold text-link">{{ row.name }}</a>
+        <span class="block break-all text-caption text-muted-foreground">{{ row.email }}</span>
+      </ng-template>
+      <ng-template #statusCell let-row>
+        <app-status-badge [label]="row.isActive == null ? 'Unavailable' : row.isActive ? 'Active' : 'Inactive'"
+          [tone]="row.isActive ? 'success' : 'neutral'" />
+      </ng-template>
+      <app-data-table label="Student directory" [columns]="columns(nameCell, statusCell)" [rows]="rows()" [rowKey]="rowKey"
+        [mobileCards]="true" [actions]="actions" [desktopActionMenu]="true" (actionSelected)="view($event)"
+        [sort]="query()" (sortSelected)="sort($event)" [loading]="page === undefined"
+        loadingLabel="Loading students" emptyLabel="No students found." />
+      @if (page) {
+        <app-pagination label="Student directory pagination" [page]="page.page" [pageSize]="page.pageSize"
+          [total]="page.totalCount" [totalPages]="page.totalPages" (pageChange)="changePage($event)" />
+      }
+    }
+  </app-section-card>
+</div>

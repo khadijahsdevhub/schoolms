@@ -58,6 +58,42 @@ describe('App', () => {
   });
 
   it.each([
+    ['/admin', UserRole.SchoolAdmin],
+    ['/teacher', UserRole.Teacher],
+    ['/student', UserRole.Student],
+  ])('renders profile and appearance settings under %s', async (path, role) => {
+    const user = { username: 'taylor@example.test', role, isAuthenticated: true, permission: null,
+      firstName: 'Taylor', lastName: 'Morgan' };
+    const auth = TestBed.inject(AuthService);
+    auth.setCurrentUser(user);
+    vi.spyOn(auth, 'restoreSession').mockReturnValue(of(user));
+    const savedTheme = localStorage.getItem('campusflow-theme');
+    const previousTheme = document.documentElement.dataset['theme'];
+    onTestFinished(() => {
+      if (savedTheme === null) localStorage.removeItem('campusflow-theme');
+      else localStorage.setItem('campusflow-theme', savedTheme);
+      if (previousTheme === undefined) delete document.documentElement.dataset['theme'];
+      else document.documentElement.dataset['theme'] = previousTheme;
+    });
+
+    const harness = await RouterTestingHarness.create(path + '/profile');
+    const portal = harness.routeNativeElement!;
+    expect(portal.querySelector('main h1')?.textContent).toContain('My Profile');
+    expect(portal.querySelector('main')?.textContent).toContain(user.username);
+    expect(portal.querySelector('main a')?.getAttribute('href')).toBe(path + '/settings');
+    expect(portal.querySelector('app-topbar a[href="' + path + '/profile"]')).toBeTruthy();
+    await harness.navigateByUrl(path + '/settings');
+    const settings = harness.routeNativeElement!;
+    expect(settings.querySelector('main h1')?.textContent).toContain('Account Settings');
+    settings.querySelector<HTMLInputElement>('input[type="radio"][value="dark"]')!.click();
+    harness.detectChanges();
+    expect(localStorage.getItem('campusflow-theme')).toBe('dark');
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(settings.querySelector('app-topbar [aria-label="Switch to light mode"]')).toBeTruthy();
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  it.each([
     ['/admin', UserRole.SchoolAdmin, 'School Administrator Dashboard', 'Faculties'],
     ['/teacher', UserRole.Teacher, 'Teacher Dashboard', 'Assigned Courses'],
     ['/student', UserRole.Student, 'Student Dashboard', 'My Enrollments'],
@@ -619,8 +655,8 @@ describe('App', () => {
       'Overview', 'Academics', 'People', 'Operations', 'Accounts',
     ]);
     expect(Array.from(page.querySelectorAll('nav[aria-label="Portal navigation"] a')).map(link => link.getAttribute('href')))
-      .toEqual(['/admin', '/admin/faculties/overview', '/admin/departments/overview', '/admin/programmes/overview', '/admin/courses/overview', '/admin/academic-sessions', '/admin/semesters', '/admin/course-offerings',
-        '/admin', '/admin/faculties/overview', '/admin/departments/overview', '/admin/programmes/overview', '/admin/courses/overview', '/admin/academic-sessions', '/admin/semesters', '/admin/course-offerings']);
+      .toEqual(['/admin', '/admin/faculties/overview', '/admin/departments/overview', '/admin/programmes/overview', '/admin/courses/overview', '/admin/academic-sessions', '/admin/semesters', '/admin/course-offerings', '/admin/students/overview', '/admin/teachers/overview', '/admin/teacher-invitations', '/admin/enrollments/overview', '/admin/class-sessions', '/admin/attendance', '/admin/profile', '/admin/settings',
+        '/admin', '/admin/faculties/overview', '/admin/departments/overview', '/admin/programmes/overview', '/admin/courses/overview', '/admin/academic-sessions', '/admin/semesters', '/admin/course-offerings', '/admin/students/overview', '/admin/teachers/overview', '/admin/teacher-invitations', '/admin/enrollments/overview', '/admin/class-sessions', '/admin/attendance', '/admin/profile', '/admin/settings']);
     expect(page.textContent).toContain('Loading faculties');
     facultyRequest(http).flush(null, { status: 500, statusText: 'Error' });
     harness.detectChanges();

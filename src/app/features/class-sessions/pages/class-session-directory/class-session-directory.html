@@ -1,0 +1,48 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Class Sessions">
+    <button #create class="ui-button ui-button-primary" type="button" [disabled]="!selected()" (click)="editor.set(create)">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> New class session
+    </button>
+  </app-page-header>
+  @if (editor(); as opener) {
+    @if (selected(); as offering) {
+      <app-class-session-editor [offeringId]="offering.id" [offeringLabel]="offering.label" [opener]="opener"
+        (dismissed)="editor.set(undefined)" (saved)="editor.set(undefined); open($event)" />
+    }
+  }
+  <app-section-card heading="Class session directory">
+    <div class="space-y-5">
+      <div class="grid gap-4 sm:grid-cols-3">
+        <app-searchable-select label="Course offering" placeholder="All offerings" searchPlaceholder="Search offerings"
+          [options]="options() ?? []" [selectedId]="offeringId()" [disabled]="!options()" (selectionChange)="selectOffering($event)" />
+        <label class="grid gap-1 text-body font-medium">From
+          <input #start type="date" class="ui-input w-full" (change)="from.set(start.value); page.set(1)" />
+        </label>
+        <label class="grid gap-1 text-body font-medium">Through
+          <input #end type="date" class="ui-input w-full" (change)="through.set(end.value); page.set(1)" />
+        </label>
+      </div>
+      @if (!offeringId() && options()) {
+        <p class="text-caption text-muted-foreground">Select a course offering to schedule a class session.</p>
+      }
+      @if (options() === null) {
+        <app-alert message="Could not load course offering options." />
+      }
+      @let data = result();
+      @if (invalidRange()) {
+        <app-alert message="The through date must be on or after the from date." />
+      } @else if (typeof data === 'string') {
+        <app-alert [message]="data" />
+      } @else {
+        <ng-template #time let-row>{{ row.startTime | date:'medium':timeOffset }} – {{ row.endTime | date:'shortTime':timeOffset }}</ng-template>
+        <app-data-table label="Class sessions" [rows]="data?.classSessions ?? []" [columns]="columns(time)" [rowKey]="rowKey"
+          [mobileCards]="true" [loading]="data === undefined" [sort]="order()" (sortSelected)="sort($event)"
+          emptyLabel="No class sessions match the selected filters." />
+        @if (data) {
+          <app-pagination [page]="data.page" [pageSize]="data.pageSize" [total]="data.totalCount"
+            [totalPages]="data.totalPages" (pageChange)="page.set($event)" />
+        }
+      }
+    </div>
+  </app-section-card>
+</div>

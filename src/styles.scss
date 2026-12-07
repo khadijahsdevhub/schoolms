@@ -211,3 +211,32 @@ button:disabled {
     }
   }
 }
+@media print {
+  body:has(.student-transcript-print) {
+    app-portal-layout > div {
+      display: block;
+      background: white;
+    }
+
+    app-portal-layout > div > :not(:last-child),
+    app-topbar,
+    app-student-details > div > :not(app-student-transcript) {
+      display: none !important;
+    }
+
+    #main-content {
+      padding: 0;
+    }
+
+    .student-transcript-print {
+      color-scheme: light;
+      --color-surface: white;
+      --color-text: black;
+      --color-muted-foreground: black;
+
+      tr {
+        break-inside: avoid;
+      }
+    }
+  }
+}

@@ -21,7 +21,11 @@ export class ThemeService {
   }
 
   toggle(): void {
-    this.selection.update(theme => theme === 'dark' ? 'light' : 'dark');
+    this.setTheme(this.theme() === 'dark' ? 'light' : 'dark');
+  }
+
+  setTheme(theme: 'light' | 'dark'): void {
+    this.selection.set(theme);
     this.apply();
     try {
       this.document.defaultView?.localStorage.setItem('campusflow-theme', this.theme());

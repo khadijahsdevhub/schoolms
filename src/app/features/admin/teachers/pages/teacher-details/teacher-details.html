@@ -4,13 +4,40 @@
     <app-page-header
       workspace="ADMIN PORTAL"
       [heading]="teacher.firstName + ' ' + teacher.lastName"
-    />
-    <app-section-card heading="Teacher information" headingIcon="fa-solid fa-user">
+    >
       <app-status-badge
-        section-actions
+        heading-badge
         [label]="teacher.isActive ? 'Active' : 'Inactive'"
         [tone]="teacher.isActive ? 'success' : 'neutral'"
       />
+      <div class="flex flex-wrap gap-2">
+        <button #edit type="button" class="ui-button ui-button-primary" [disabled]="!teacher.isActive"
+          (click)="editor.set(edit); actionError.set('')">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit teacher
+        </button>
+        <button type="button" class="ui-button" [class.ui-button-danger]="teacher.isActive"
+          [class.ui-button-secondary]="!teacher.isActive"
+          (click)="accountAction.set(teacher.isActive ? 'deactivate' : 'reactivate'); actionError.set('')">
+          <i class="fa-solid fa-power-off" aria-hidden="true"></i> {{ teacher.isActive ? 'Deactivate account' : 'Reactivate account' }}
+        </button>
+      </div>
+    </app-page-header>
+    @if (notice()) { <app-toast [message]="notice()" (dismissed)="notice.set('')" /> }
+    @if (actionError()) { <app-alert [message]="actionError()" /> }
+    @if (editor(); as opener) {
+      <app-teacher-editor [teacher]="teacher" [opener]="opener" (saved)="onSaved($event)" (dismissed)="editor.set(undefined)" />
+    }
+    @if (accountAction(); as action) {
+      <app-confirm-dialog [heading]="action === 'deactivate' ? 'Deactivate teacher' : 'Reactivate teacher'"
+        [message]="action === 'deactivate' ? 'This teacher will lose sign-in access. Their profile and academic records will be retained.' : 'This teacher will regain sign-in access.'"
+        [confirmLabel]="action === 'deactivate' ? 'Deactivate account' : 'Reactivate account'"
+        [destructive]="action === 'deactivate'" [busy]="busy()"
+        (confirmed)="changeAccount(teacher)" (cancelled)="accountAction.set(undefined)" />
+    }
+    @let scope = filters();
+    <app-route-tabs [items]="tabs(teacher.id)" variant="buttons" />
+    @if (!scope.full) {
+    <app-section-card heading="Teacher information" headingIcon="fa-solid fa-user">
       <dl class="grid gap-4 text-body sm:grid-cols-2">
         <div>
           <dt class="text-muted-foreground">Email</dt>
@@ -29,6 +56,52 @@
           </dd>
         </div>
       </dl>
+    </app-section-card>
+    }
+    <app-section-card [heading]="scope.full ? 'Course offerings' : 'Recent course offerings'" headingIcon="fa-solid fa-layer-group">
+      @if (!scope.full) {
+        <a section-actions [routerLink]="['/admin/teachers', teacher.id]" [queryParams]="{ view: 'offerings' }"
+          class="font-semibold text-link">View all offerings</a>
+      }
+      @if (scope.full) {
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="grid min-w-48 gap-1 text-body">
+            Academic session
+            <select #session class="ui-input" [disabled]="!sessions()" (change)="selectSession(session.value)">
+              <option value="" [selected]="!scope.academicSessionId">All sessions</option>
+              @for (option of sessions() ?? []; track option.id) {
+                <option [value]="option.id" [selected]="scope.academicSessionId === option.id">{{ option.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="grid min-w-48 gap-1 text-body">
+            Semester
+            <select #semester class="ui-input" [disabled]="!semesters()" (change)="selectSemester(semester.value)">
+              <option value="" [selected]="!scope.semesterId">All semesters</option>
+              @for (option of visibleSemesters(); track option.id) {
+                <option [value]="option.id" [selected]="scope.semesterId === option.id">
+                  {{ option.name }}{{ scope.academicSessionId ? '' : ' · ' + option.academicSessionName }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+        @if (sessions() === null || semesters() === null) {
+          <app-alert message="Could not load some term filters." />
+        }
+      }
+      @let page = offerings();
+      @if (page === null) {
+        <app-alert message="Could not load the teacher’s course offerings." />
+      } @else {
+        <app-data-table label="Teacher course offerings" [columns]="columns" [rows]="page?.courseOfferings ?? []"
+          [rowKey]="rowKey" [mobileCards]="true" [actions]="actions" (actionSelected)="viewOffering($event)"
+          [loading]="page === undefined" loadingLabel="Loading course offerings" emptyLabel="No assigned offerings found." />
+        @if (scope.full && page) {
+          <app-pagination label="Teacher course offerings pagination" [page]="page.page" [pageSize]="page.pageSize"
+            [total]="page.totalCount" [totalPages]="page.totalPages" (pageChange)="changePage($event)" />
+        }
+      }
     </app-section-card>
   } @else {
     <app-page-header workspace="ADMIN PORTAL" heading="Teacher profile" />

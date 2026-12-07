@@ -25,6 +25,9 @@ interface ClassSessionPage {
   classSessions: ClassSession[];
 }
 
+export type ClassSessionFields = Pick<ClassSession, 'courseOfferingId' | 'topic' | 'description' | 'startTime' | 'endTime'>;
+export type ClassSessionSort = 'topic' | 'courseName' | 'startTime';
+
 @Injectable({ providedIn: 'root' })
 export class ClassSessionService {
   private readonly url = `${apiConfig.baseUrl}/ClassSessions`;
@@ -32,9 +35,27 @@ export class ClassSessionService {
   constructor(private readonly http: HttpClient) {}
 
   pageForOffering(courseOfferingId: number, page: number, pageSize: number) {
+    return this.page({ courseOfferingId, page, pageSize, sortBy: 'startTime', sortDescending: false });
+  }
+
+  page(query: { page: number; pageSize: number; sortBy: ClassSessionSort; sortDescending: boolean;
+    courseOfferingId?: number; from?: string; to?: string }) {
     return this.http.get<ClassSessionPage>(this.url, {
-      params: { courseOfferingId, page, pageSize, sortBy: 'startTime', sortDescending: false },
+      params: { ...query },
     }).pipe(timeout(15000));
+  }
+
+  getById(id: number) {
+    return this.http.get<ClassSession>(`${this.url}/${id}`).pipe(timeout(15000));
+  }
+
+  save(fields: ClassSessionFields, id?: number) {
+    return (id === undefined ? this.http.post<ClassSession>(this.url, fields) :
+      this.http.put<ClassSession>(`${this.url}/${id}`, fields)).pipe(timeout(15000));
+  }
+
+  delete(id: number) {
+    return this.http.delete<void>(`${this.url}/${id}`).pipe(timeout(15000));
   }
 
   countForOffering(courseOfferingId: number) {

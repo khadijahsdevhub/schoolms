@@ -1,0 +1,65 @@
+@let data = register();
+@let response = result();
+@let listing = current();
+<app-form-drawer heading="Record attendance" [subtitle]="data.session.topic" [opener]="opener()"
+  [focusFallback]="focusFallback()" [busy]="busy()" [showFooter]="true" (dismissed)="dismiss()">
+  <div class="space-y-4 p-6">
+    <p class="text-body text-muted-foreground">
+      {{ data.session.startTime | date:'mediumDate':offset }} · {{ data.session.startTime | date:'shortTime':offset }} WAT
+    </p>
+    @if (error()) { <app-alert [message]="error()" /> }
+    @if (issues().length) {
+      <ul class="space-y-2 text-body" aria-label="Attendance save issues">
+        @for (issue of issues(); track $index) {
+          @if (drafts().get(issue.id); as draft) {
+            <li class="flex flex-wrap items-center gap-2">
+              <span><strong>{{ draft.name }}</strong> ({{ draft.matricNumber }}) · {{ issue.message }}</span>
+              <button type="button" class="ui-button ui-button-quiet" (click)="findStudent.emit(draft.matricNumber)">Find student</button>
+              <button type="button" class="ui-button ui-button-quiet" (click)="discard(issue.id)">Discard edit</button>
+            </li>
+          }
+        }
+      </ul>
+    }
+    <ng-content />
+    @if (typeof response === 'string') {
+      <app-alert [message]="response" />
+      <button type="button" class="ui-button ui-button-outline" (click)="reloadRequested.emit()">Reload register</button>
+    } @else {
+      <ng-template #mark let-row>
+        @let control = controls().get(row.studentId);
+        @let issue = conflictFor(row.studentId);
+        @if (issue) {
+          <p>Saved: {{ row.mark?.status ?? 'Unmarked' }} · Draft: {{ drafts().get(row.studentId)?.status }}</p>
+          <button type="button" class="ui-button ui-button-outline" [disabled]="!canEdit(row)" (click)="reconcile(row, true)">Keep draft</button>
+          <button type="button" class="ui-button ui-button-quiet" (click)="reconcile(row, false)">Use saved mark</button>
+        } @else if (control) {
+          <fieldset [disabled]="busy() || uncertain()">
+            <legend class="sr-only">Attendance for {{ row.studentName }}</legend>
+            <select #statusSelect class="ui-input w-full" [attr.aria-label]="'Attendance for ' + row.studentName"
+              [formControl]="control" (change)="change(row, statusSelect.value)">
+              @if (!row.mark) { <option value="">Unmarked</option> }
+              @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+            </select>
+          </fieldset>
+        }
+      </ng-template>
+      <app-data-table label="Editable attendance register" [rows]="listing?.students ?? []" [columns]="columns(mark)"
+        [rowKey]="rowKey" [sort]="order()" [loading]="response === undefined" [mobileCards]="true"
+        (sortSelected)="sortSelected.emit($event)" emptyLabel="No students match these filters." />
+      @if (listing) {
+        <app-pagination [page]="listing.page" [pageSize]="listing.pageSize" [total]="listing.totalCount"
+          [totalPages]="listing.totalPages" [disabled]="busy() || uncertain()" (pageChange)="pageChange.emit($event)" />
+      }
+    }
+  </div>
+  <div drawer-footer class="flex w-full flex-wrap items-center justify-end gap-3">
+    <span class="mr-auto text-body" role="status">{{ drafts().size }} pending · 500 maximum per save</span>
+    <button type="button" class="ui-button ui-button-outline" [disabled]="busy() || uncertain()" (click)="dismiss()">Cancel</button>
+    <button type="button" class="ui-button ui-button-primary"
+      [disabled]="busy() || hasConflicts() || drafts().size === 0 || drafts().size > 500" (click)="save()">
+      <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+      {{ busy() ? 'Saving…' : uncertain() ? 'Retry save' : 'Save attendance' }}
+    </button>
+  </div>
+</app-form-drawer>

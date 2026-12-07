@@ -1,0 +1,101 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" [heading]="isOverview ? 'Attendance Overview' : 'Attendance Directory'" />
+  <app-route-tabs [items]="tabs" [ignoreQueryParams]="true" />
+
+  <app-section-card heading="Attendance filters">
+    <form [formGroup]="filters" (ngSubmit)="apply()" class="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <label class="grid gap-1 text-body font-medium">Semester
+        <select class="ui-input w-full" formControlName="semesterId">
+          <option [ngValue]="null">All semesters</option>
+          @for (semester of semesters() ?? []; track semester.id) {
+            <option [ngValue]="semester.id">{{ semester.academicSessionName }} · {{ semester.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="grid gap-1 text-body font-medium">Course offering
+        <select class="ui-input w-full" formControlName="courseOfferingId">
+          <option [ngValue]="null">All offerings</option>
+          @for (offering of offerings() ?? []; track offering.id) {
+            <option [ngValue]="offering.id">{{ offering.courseCode }} · {{ offering.courseName }} · {{ offering.academicSessionName }} · {{ offering.semesterName }} · {{ offering.teacherName }}</option>
+          }
+        </select>
+      </label>
+      @if (!isOverview) {
+        <label class="grid gap-1 text-body font-medium">Coverage
+          <select class="ui-input w-full" formControlName="coverage">
+            <option value="">All coverage</option>
+            @for (status of coverageOptions; track status) {
+              <option [value]="status">{{ labels[status] }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label class="grid gap-1 text-body font-medium">From (WAT)
+        <input class="ui-input w-full" type="date" formControlName="from" />
+      </label>
+      <label class="grid gap-1 text-body font-medium">Through (WAT)
+        <input class="ui-input w-full" type="date" formControlName="through" />
+      </label>
+      <button class="ui-button ui-button-primary justify-self-start" type="submit">Apply</button>
+    </form>
+    @if (invalidRange()) {
+      <app-alert message="The through date must be on or after the from date." />
+    }
+    @if (semesters() === null || offerings() === null) {
+      <app-alert message="Some filter options could not be loaded." />
+    }
+  </app-section-card>
+
+  @let data = result();
+  @if (typeof data === 'string') {
+    <app-alert [message]="data" />
+  } @else {
+    @if (isOverview) {
+      @let totals = overview(data)?.totals;
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <app-stat-card label="Sessions with marks" icon="fa-solid fa-calendar-check" [value]="totals?.sessionsWithMarks" />
+        <app-stat-card label="Fully marked sessions" [value]="totals?.fullyMarkedSessions" />
+        <app-stat-card label="Recorded marks" icon="fa-solid fa-clipboard-check" [value]="totals?.recordedCount" />
+        <app-stat-card label="Verified marks / expected"
+          [value]="totals ? totals.verifiedMarkedCount + ' / ' + totals.verifiedExpectedCount : undefined" />
+        <app-stat-card label="Marking coverage"
+          [value]="data ? (overview(data)?.markingCoverage | percent:'1.0-1') : undefined" />
+        <app-stat-card label="Present rate" icon="fa-solid fa-users"
+          [value]="data ? (overview(data)?.presentRate | percent:'1.0-1') : undefined" />
+        <app-stat-card label="Unmarked (verified rosters)" icon="fa-solid fa-triangle-exclamation" [value]="totals?.verifiedUnmarkedCount" />
+      </div>
+      @if (totals) {
+        <p class="text-body text-muted-foreground">{{ totals.upcomingSessions }} upcoming · {{ totals.unknownRosterSessions }} with unknown rosters</p>
+      }
+    }
+    <ng-template #session let-row>
+      <a class="text-link" [routerLink]="['/admin/attendance/sessions', row.id]" [queryParams]="registerParams()">{{ row.topic || 'Session ' + row.id }}</a>
+      @if (row.topic) { <span class="block text-caption text-muted-foreground">Session {{ row.id }}</span> }
+    </ng-template>
+    <ng-template #offering let-row>
+      {{ row.courseCode }} · {{ row.courseName }}
+      <span class="block text-caption text-muted-foreground">{{ row.semesterName }}</span>
+    </ng-template>
+    <ng-template #date let-row>{{ row.startTime | date:'medium':offset }}</ng-template>
+    <ng-template #counts let-row>
+      {{ row.markedCount ?? '—' }} / {{ row.expectedCount ?? '—' }}
+    </ng-template>
+    <ng-template #state let-row>
+      <app-status-badge [label]="coverageLabel(row.coverage)"
+        [tone]="row.coverage === 'FullyMarked' ? 'success' : row.coverage === 'Unmarked' ? 'danger' : row.coverage === 'PartiallyMarked' ? 'warning' : 'neutral'" />
+      @if (row.expectedCount > 0 && row.markedCount !== null) {
+        <span class="block text-caption">{{ row.markedCount / row.expectedCount | percent:'1.0-1' }}</span>
+      }
+    </ng-template>
+    <app-section-card [heading]="isOverview ? 'Recent session coverage' : 'Session coverage'">
+      <app-data-table label="Session coverage" [rows]="overview(data)?.recentSessions ?? directory(data)?.sessions ?? []"
+        [columns]="columns(session, offering, date, counts, state)" [rowKey]="rowKey" [mobileCards]="true"
+        [loading]="data === undefined" [sort]="isOverview ? undefined : order()" (sortSelected)="toggleDate()"
+        emptyLabel="No sessions match these filters." />
+      @if (directory(data); as listing) {
+        <app-pagination [page]="listing.page" [pageSize]="listing.pageSize" [total]="listing.totalCount"
+          [totalPages]="listing.totalPages" (pageChange)="changePage($event)" />
+      }
+    </app-section-card>
+  }
+</div>

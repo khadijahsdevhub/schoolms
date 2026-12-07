@@ -1,8 +1,44 @@
 <div class="mx-auto max-w-7xl space-y-6">
   @let student = result();
-  @if (student && student !== 'not-found' && student !== 'error') {
-    <app-page-header workspace="ADMIN PORTAL" [heading]="nameFor(student)" description="Student profile" />
-    <app-section-card heading="Student information">
+  @if (student && typeof student !== 'string') {
+    <app-page-header workspace="ADMIN PORTAL" [heading]="nameFor(student)">
+      <app-status-badge heading-badge [label]="student.isActive == null ? 'Unavailable' : student.isActive ? 'Active' : 'Inactive'"
+        [tone]="student.isActive ? 'success' : 'neutral'" />
+      <p heading-metadata class="mt-2 text-body text-muted-foreground">{{ student.matricNumber }}</p>
+      <div class="flex flex-wrap gap-2">
+        <button #edit type="button" class="ui-button ui-button-primary" (click)="editor.set(edit)">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit student
+        </button>
+        @if (student.isActive != null) {
+          <button type="button" class="ui-button" [class.ui-button-danger]="student.isActive" [class.ui-button-secondary]="!student.isActive"
+            (click)="accountAction.set(student.isActive ? 'deactivate' : 'activate')">
+            <i class="fa-solid fa-power-off" aria-hidden="true"></i> {{ student.isActive ? 'Deactivate account' : 'Reactivate account' }}
+          </button>
+        }
+      </div>
+    </app-page-header>
+    @if (notice()) { <app-toast [message]="notice()" (dismissed)="notice.set('')" /> }
+    @if (actionError()) { <app-alert [message]="actionError()" /> }
+    @if (editor(); as trigger) {
+      <app-student-editor [student]="student" [opener]="trigger" (saved)="onSaved($event)" (dismissed)="editor.set(undefined)" />
+    }
+    @if (accountAction(); as action) {
+      <app-confirm-dialog [heading]="action === 'deactivate' ? 'Deactivate account' : 'Reactivate account'"
+        [message]="action === 'deactivate' ? 'This student will lose sign-in access. Their profile and academic records will be retained.' : 'This student will regain sign-in access.'"
+        [confirmLabel]="action === 'deactivate' ? 'Deactivate account' : 'Reactivate account'"
+        [destructive]="action === 'deactivate'" [busy]="busy()" [focusFallback]="edit"
+        (confirmed)="changeAccount(student)" (cancelled)="accountAction.set(undefined)" />
+    }
+    <app-route-tabs [items]="tabs(student.id)" variant="buttons" />
+    @if (view() === 'results') {
+      <app-student-transcript [studentId]="student.id" [programmeLabel]="programmeLabel()" />
+    } @else if (view() === 'enrollments') {
+      <app-student-academic-records [studentId]="student.id" mode="enrollments" />
+    } @else if (view() === 'attendance') {
+      <app-student-academic-records [studentId]="student.id" mode="attendance" />
+    } @else {
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+    <app-section-card heading="Academic profile" headingIcon="fa-solid fa-graduation-cap">
       <dl class="grid gap-4 text-body sm:grid-cols-2">
         <div><dt class="text-muted-foreground">Matric number</dt><dd class="mt-1 font-semibold">{{ student.matricNumber }}</dd></div>
         <div><dt class="text-muted-foreground">Level</dt><dd class="mt-1 font-semibold">{{ student.level }} Level</dd></div>
@@ -10,18 +46,36 @@
           <dt class="text-muted-foreground">Programme</dt>
           <dd class="mt-1">
             <a class="font-semibold text-link"
-              [routerLink]="['/admin/programmes', student.programmeId]" [queryParams]="{ view: 'students' }">View programme roster</a>
+              [routerLink]="['/admin/programmes', student.programmeId]" [queryParams]="{ view: 'students' }">{{ programmeLabel() || student.programmeName || 'View programme roster' }}</a>
           </dd>
         </div>
-        <div><dt class="text-muted-foreground">Email</dt><dd class="mt-1 break-words font-semibold">{{ student.email }}</dd></div>
+        <div><dt class="text-muted-foreground">Admission year</dt><dd class="mt-1">{{ student.admissionYear ?? 'Unavailable' }}</dd></div>
+        <div><dt class="text-muted-foreground">Department</dt><dd class="mt-1">
+          @if (student.departmentId) {
+            <a class="text-link" [routerLink]="['/admin/departments', student.departmentId]">{{ student.departmentName }}</a>
+          } @else { {{ student.departmentName || 'Unavailable' }} }
+        </dd></div>
+        <div><dt class="text-muted-foreground">Faculty</dt><dd class="mt-1">
+          @if (student.facultyId) {
+            <a class="text-link" [routerLink]="['/admin/faculties', student.facultyId]">{{ student.facultyName }}</a>
+          } @else { {{ student.facultyName || 'Unavailable' }} }
+        </dd></div>
       </dl>
     </app-section-card>
+    <app-section-card heading="Contact details" headingIcon="fa-solid fa-address-card">
+      <dl class="grid gap-4 text-body">
+        <div><dt class="text-muted-foreground">Email</dt><dd class="mt-1 break-all">{{ student.email }}</dd></div>
+        <div><dt class="text-muted-foreground">Phone</dt><dd class="mt-1">{{ student.phoneNumber || 'Unavailable' }}</dd></div>
+      </dl>
+    </app-section-card>
+    </div>
+    }
   } @else {
     <app-page-header workspace="ADMIN PORTAL" heading="Student profile" />
     @if (student === undefined) {
       <app-loading-state message="Loading student profile" />
     } @else {
-      <app-alert [message]="student === 'not-found' ? 'Student not found.' : 'Could not load the student profile.'" />
+      <app-alert [message]="student" />
     }
   }
 </div>

@@ -1,0 +1,98 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" [heading]="rosterMode ? 'Offering Roster' : 'Enrollments'">
+    @if (rosterMode && offering(); as item) {
+      <a class="ui-button ui-button-secondary" [routerLink]="['/admin/course-offerings', item.id]" [queryParams]="{ view: 'enrollments' }">
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> View offering
+      </a>
+    }
+  </app-page-header>
+
+  @if (!rosterMode) {
+    <app-route-tabs [items]="views" [ignoreQueryParams]="true" />
+  }
+
+  @if (rosterMode && offering() === undefined) {
+    <app-loading-state message="Loading offering" />
+  } @else if (rosterMode && !offering()) {
+    <app-alert message="Could not load the course offering." />
+  } @else {
+    @if (rosterMode && offering(); as item) {
+      <app-section-card [heading]="item.courseCode + ' · ' + item.courseName" headingIcon="fa-solid fa-book-open">
+        <p class="flex flex-wrap items-center gap-x-4 gap-y-2 text-body">
+          <a [routerLink]="['/admin/teachers', item.teacherId]" class="text-link">{{ item.teacherName }}</a>
+          <a [routerLink]="['/admin/semesters', item.semesterId]" class="text-link">{{ item.semesterName }}</a>
+        </p>
+      </app-section-card>
+    }
+    <app-section-card [heading]="rosterMode ? 'Enrollment roster' : 'Enrollment directory'">
+      <div class="space-y-5">
+        @if (rosterMode) {
+          @let counts = rosterCounts();
+          <div role="group" aria-label="Enrollment status" class="flex flex-wrap gap-2">
+            <button type="button" class="ui-button" [class.ui-button-primary]="!status()" [class.ui-button-outline]="!!status()"
+              [attr.aria-pressed]="!status()" (click)="setStatus('')">All students{{ counts ? ' (' + counts.totalCount + ')' : '' }}</button>
+            @for (item of statuses; track item) {
+              @let count = item === 'Enrolled' ? counts?.enrolledCount : item === 'Dropped' ? counts?.droppedCount : counts?.completedCount;
+              <button type="button" class="ui-button" [class.ui-button-primary]="status() === item" [class.ui-button-outline]="status() !== item"
+                [attr.aria-pressed]="status() === item" (click)="setStatus(item)">{{ item }}{{ count != null ? ' (' + count + ')' : '' }}</button>
+            }
+          </div>
+          @if (summary() === null || (summary() && !counts)) {
+            <app-alert message="Could not load enrollment status totals for this offering." />
+          }
+        } @else {
+          <div class="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
+            <label class="grid gap-1 text-body font-medium">
+              Search
+              <input #searchInput class="ui-input w-full" type="search" maxlength="100" placeholder="Student name or matric number"
+                (input)="search.set(searchInput.value); page.set(1)" />
+            </label>
+            <label class="grid gap-1 text-body font-medium">
+              Semester
+              <select #semester class="ui-input w-full" (change)="selectSemester(+semester.value)">
+                <option value="0" [selected]="!semesterId()">All semesters</option>
+                @for (item of semesters() ?? []; track item.id) {
+                  <option [value]="item.id" [selected]="item.id === semesterId()">{{ item.name }}</option>
+                }
+              </select>
+            </label>
+            <app-searchable-select label="Course offering" [placeholder]="semesterId() ? 'All offerings' : 'Select a semester first'"
+              searchPlaceholder="Search course offerings" [options]="offeringOptions()" [selectedId]="selectedOffering()"
+              [disabled]="!summary()" (selectionChange)="selectedOffering.set($event); page.set(1)" />
+            <label class="grid gap-1 text-body font-medium">
+              Status
+              <select #statusPicker class="ui-input w-full" (change)="setStatus(statusPicker.value)">
+                <option value="">All statuses</option>
+                @for (item of statuses; track item) { <option [value]="item">{{ item }}</option> }
+              </select>
+            </label>
+          </div>
+          @if (semesters() === null || summary() === null) {
+            <app-alert message="Some enrollment filter options could not be loaded." />
+          }
+        }
+        <ng-template #student let-row>
+          <a class="font-semibold text-link" [routerLink]="['/admin/enrollments', row.id]">{{ row.studentName || row.matricNumber }}</a>
+        </ng-template>
+        <ng-template #course let-row>
+          <a class="text-link" [routerLink]="['/admin/enrollments/offering', row.courseOfferingId]">{{ row.courseCode }} · {{ row.courseName }}</a>
+        </ng-template>
+        <ng-template #date let-row>{{ row.enrollmentDate | date:'mediumDate':'UTC' }}</ng-template>
+        <ng-template #badge let-row><app-status-badge [label]="row.status" [tone]="tone(row.status)" /></ng-template>
+        @let records = result();
+        @if (records === null) {
+          <app-alert message="Could not load enrollments." />
+        } @else {
+          <app-data-table [label]="rosterMode ? 'Offering roster' : 'Enrollment directory'" [columns]="columns(student, course, date, badge)"
+            [rows]="records?.enrollments ?? []" [rowKey]="rowKey" [mobileCards]="true" [loading]="records === undefined"
+            [sort]="order()" (sortSelected)="sort($event)" emptyLabel="No enrollments match the selected filters." />
+          @if (records) {
+            <app-pagination label="Enrollment pagination" [page]="records.page" [pageSize]="records.pageSize"
+              [total]="records.totalCount" [totalPages]="records.totalPages" [pageSizes]="[10, 25, 50]"
+              (pageChange)="page.set($event)" (pageSizeChange)="pageSize.set($event); page.set(1)" />
+          }
+        }
+      </div>
+    </app-section-card>
+  }
+</div>

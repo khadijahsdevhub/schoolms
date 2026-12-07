@@ -1,0 +1,31 @@
+<app-form-drawer heading="Edit teacher" [subtitle]="teacher().firstName + ' ' + teacher().lastName"
+  [opener]="opener()" [busy]="busy()" [showFooter]="true" (dismissed)="dismissed.emit()">
+  <form id="teacher-editor" class="space-y-5 p-5 sm:p-6" (submit)="$event.preventDefault(); save()">
+    @if (error()) { <app-alert [message]="error()" /> }
+    <p class="text-body text-muted-foreground">Update the department assigned to this teacher.</p>
+    <fieldset [disabled]="busy() || !departments()?.length">
+      <app-form-field inputId="teacher-department" label="Department">
+        <select id="teacher-department" class="ui-input w-full" [formControl]="departmentId">
+          <option [ngValue]="teacher().departmentId">{{ teacher().departmentName }}</option>
+          @for (department of departments() ?? []; track department.id) {
+            @if (department.id !== teacher().departmentId) {
+              <option [ngValue]="department.id">{{ department.name }}</option>
+            }
+          }
+        </select>
+      </app-form-field>
+    </fieldset>
+    @if (departments() === undefined) {
+      <p class="text-body text-muted-foreground" role="status">Loading departments…</p>
+    } @else if (departments() === null) {
+      <app-alert message="Could not load departments. Reopen the editor to retry." />
+    }
+  </form>
+  <ng-container drawer-footer>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="busy()" (click)="dismissed.emit()">Cancel</button>
+    <button type="submit" form="teacher-editor" class="ui-button ui-button-primary"
+      [disabled]="busy() || !departments()?.length || departmentId.invalid || departmentId.value === teacher().departmentId">
+      <i class="fa-solid fa-check" aria-hidden="true"></i> {{ busy() ? 'Saving…' : 'Save changes' }}
+    </button>
+  </ng-container>
+</app-form-drawer>

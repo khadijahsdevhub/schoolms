@@ -1,0 +1,91 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Session Attendance">
+    <a #backLink class="ui-button ui-button-outline" [routerLink]="back().path" [queryParams]="back().queryParams">{{ back().label }}</a>
+  </app-page-header>
+  <ng-template #rosterFilters>
+    <form [formGroup]="filters" (ngSubmit)="apply()" class="mb-4">
+      <fieldset class="grid items-end gap-3 sm:grid-cols-3" [disabled]="editorLocked()">
+        <legend class="sr-only">Register filters</legend>
+        <label class="grid gap-1 text-body">Student name or matric number
+          <input type="search" class="ui-input w-full" maxlength="100" formControlName="searchTerm" />
+        </label>
+        <label class="grid gap-1 text-body">Mark status
+          <select class="ui-input w-full" formControlName="markStatus">
+            <option value="">All statuses</option>
+            @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+          </select>
+        </label>
+        <button class="ui-button ui-button-outline justify-self-start" type="submit">Apply filters</button>
+      </fieldset>
+    </form>
+  </ng-template>
+  @let response = result();
+  @let data = latest();
+  @if (data) {
+    @let session = data.session;
+    <app-section-card [heading]="session.topic || ('Session ' + session.id)">
+      <div class="space-y-2 text-body">
+        <p>{{ session.courseCode }} · {{ session.courseName }} · {{ session.semesterName }}</p>
+        <p class="flex flex-wrap gap-x-4 gap-y-2 text-muted-foreground">
+          <span><i class="fa-solid fa-clock" aria-hidden="true"></i>
+            {{ session.startTime | date:'medium':offset }} – {{ session.endTime | date:'medium':offset }} WAT</span>
+          <span><i class="fa-solid fa-user" aria-hidden="true"></i> {{ session.teacherName }}</span>
+        </p>
+      </div>
+    </app-section-card>
+    @let preview = data.rosterState === 'provisional';
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <app-stat-card [label]="preview ? 'Expected students (preview)' : 'Expected students'" [value]="data.totals.expectedCount" />
+      <app-stat-card label="Recorded marks" [value]="data.totals.recordedCount" />
+      <app-stat-card [label]="preview ? 'Unmarked (preview)' : 'Unmarked'" [value]="data.totals.unmarkedCount" />
+      <app-stat-card [label]="preview ? 'Marks outside roster (preview)' : 'Marks outside roster'" [value]="data.totals.outsideRosterMarkedCount" />
+    </div>
+    @if (preview) {
+      <app-alert tone="info" message="This roster is a preview. Reload after the session starts to confirm eligibility for new marks." />
+      <button class="ui-button ui-button-outline" type="button" (click)="refresh()">Reload register</button>
+    } @else if (data.rosterState === 'unknown') {
+      <app-alert tone="info" message="Historical eligibility is unavailable. You can correct existing marks." />
+    }
+    @if (refreshed()) { <p role="status" class="text-body text-success-foreground">Attendance saved.</p> }
+
+    <app-section-card heading="Attendance register">
+      @if (data.totals.recordedCount > 0 || (data.rosterState === 'verified' && (data.totals.expectedCount ?? 0) > 0)) {
+        <button #record type="button" class="ui-button ui-button-primary mb-4" (click)="editor.set(record)">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i> Record attendance
+        </button>
+      }
+      @if (!editor()) { <ng-container [ngTemplateOutlet]="rosterFilters" /> }
+      @if (typeof response === 'string') {
+        <app-alert [message]="response" />
+        <button class="ui-button ui-button-outline" type="button" (click)="refresh()">Reload register</button>
+      } @else {
+        <ng-template #status let-row>
+          <app-status-badge [label]="row.mark?.status ?? 'Unmarked'"
+            [tone]="row.mark?.status === 'Present' ? 'success' : row.mark?.status === 'Absent' ? 'danger' : row.mark?.status === 'Late' ? 'warning' : 'neutral'" />
+          @if (row.eligibility === 'outsideRoster' && row.mark) {
+            <span class="block text-caption text-muted-foreground">Outside roster</span>
+          }
+        </ng-template>
+        <app-data-table label="Attendance register" [rows]="response?.students ?? []" [columns]="columns(status)"
+          [rowKey]="rowKey" [mobileCards]="true" [sort]="tableOrder()" [loading]="response === undefined"
+          (sortSelected)="sort($event)" emptyLabel="No students match these filters." />
+        @if (response) {
+          <app-pagination [page]="response.page" [pageSize]="response.pageSize" [total]="response.totalCount"
+            [totalPages]="response.totalPages" (pageChange)="page.set($event)" />
+        }
+      }
+    </app-section-card>
+    @if (editor(); as opener) {
+      <app-attendance-editor [register]="data" [result]="response" [order]="tableOrder()" [opener]="opener"
+        [focusFallback]="backLink" (dismissed)="closeEditor()" (saved)="closeEditor(true)" (reloadRequested)="refresh()"
+        (pageChange)="page.set($event)" (sortSelected)="sort($event)" (findStudent)="findStudent($event)" (locked)="editorLocked.set($event)">
+        <ng-container [ngTemplateOutlet]="rosterFilters" />
+      </app-attendance-editor>
+    }
+  } @else if (typeof response === 'string') {
+    <app-alert [message]="response" />
+    <button class="ui-button ui-button-outline" type="button" (click)="refresh()">Reload register</button>
+  } @else {
+    <app-loading-state message="Loading attendance register" />
+  }
+</div>

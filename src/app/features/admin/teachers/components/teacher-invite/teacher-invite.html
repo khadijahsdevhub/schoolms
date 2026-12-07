@@ -1,0 +1,30 @@
+<app-form-drawer heading="Invite teacher" [opener]="opener()" [busy]="busy()" [showFooter]="true"
+  (dismissed)="dismissed.emit()">
+  <form id="teacher-invite-form" class="space-y-5 p-5 sm:p-6" [formGroup]="form" (ngSubmit)="save()">
+    @if (error()) { <app-alert [message]="error()" /> }
+    @if (departments() === null) { <app-alert message="Could not load departments. Reopen the drawer to retry." /> }
+    <fieldset class="space-y-5" [disabled]="busy()">
+      <app-form-field inputId="invitation-email" label="Teacher email">
+        <input id="invitation-email" type="email" class="ui-input w-full" formControlName="email" maxlength="100" required />
+      </app-form-field>
+      <app-form-field inputId="invitation-department" label="Department">
+        <select id="invitation-department" class="ui-input w-full" formControlName="departmentId">
+          <option [ngValue]="0" disabled>{{ departments() === undefined ? 'Loading departments…' : 'Select a department' }}</option>
+          @for (department of departments() ?? []; track department.id) {
+            <option [ngValue]="department.id">{{ department.name }}</option>
+          }
+        </select>
+      </app-form-field>
+      <app-form-field inputId="invitation-validity" label="Valid for (hours)"
+        [error]="form.controls.validityHours.touched && form.controls.validityHours.invalid ? 'Enter a whole number from 1 to 168.' : ''">
+        <input id="invitation-validity" type="number" class="ui-input w-full" formControlName="validityHours" min="1" max="168" step="1" required />
+      </app-form-field>
+    </fieldset>
+  </form>
+  <ng-container drawer-footer>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="busy()" (click)="dismissed.emit()">Cancel</button>
+    <button type="submit" form="teacher-invite-form" class="ui-button ui-button-primary" [disabled]="busy() || form.invalid">
+      <i class="fa-solid fa-envelope" aria-hidden="true"></i> {{ busy() ? 'Creating…' : 'Create invitation' }}
+    </button>
+  </ng-container>
+</app-form-drawer>

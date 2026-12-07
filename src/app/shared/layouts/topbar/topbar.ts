@@ -1,18 +1,19 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../../core/services/theme.service';
 import { Breadcrumb } from '../../components/breadcrumb/breadcrumb';
-import { SectionCard } from '../../components/section-card/section-card';
-import { FormDrawer } from '../../components/form-drawer/form-drawer';
+import { PortalType } from '../../config/portal-navigation.config';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [FormDrawer, SectionCard, Breadcrumb],
+  imports: [Breadcrumb, RouterLink],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
 })
 export class Topbar {
   readonly portalName = input.required<string>();
+  readonly portal = input.required<PortalType>();
   readonly parentCrumb = input<{ label: string; link: string }>();
   readonly pageName = input.required<string>();
   readonly userName = input<string>('User');
@@ -20,7 +21,6 @@ export class Topbar {
 
   readonly menuClicked = output<void>();
   readonly logoutClicked = output<void>();
-  protected readonly accountPanel = signal<'profile' | 'settings' | null>(null);
 
   constructor(protected readonly themeService: ThemeService) {}
 

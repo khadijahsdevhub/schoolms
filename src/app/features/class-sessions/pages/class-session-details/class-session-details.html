@@ -1,0 +1,55 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  @let session = updated() ?? result();
+  @if (session === undefined || typeof session === 'string') {
+    <app-page-header workspace="ADMIN PORTAL" heading="Class Session Details" />
+    @if (session === undefined) {
+      <app-loading-state message="Loading class session" />
+    } @else {
+      <app-alert [message]="session" />
+    }
+  } @else {
+    <app-page-header workspace="ADMIN PORTAL" [heading]="session.topic">
+      <div class="flex flex-wrap gap-2">
+        <a class="ui-button ui-button-outline" [routerLink]="['/admin/attendance/sessions', session.id]"
+          [queryParams]="{ source: 'class-session' }">
+          <i class="fa-solid fa-users" aria-hidden="true"></i> View attendance
+        </a>
+        <button #edit type="button" class="ui-button ui-button-primary" (click)="editor.set(edit)">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit session
+        </button>
+        <button type="button" class="ui-button ui-button-danger" (click)="confirming.set(true)">
+          <i class="fa-solid fa-trash" aria-hidden="true"></i> Delete session
+        </button>
+      </div>
+    </app-page-header>
+    @if (error()) { <app-alert [message]="error()" /> }
+    @if (editor(); as opener) {
+      <app-class-session-editor [session]="session" [offeringId]="session.courseOfferingId" [offeringLabel]="session.courseName"
+        [opener]="opener" (dismissed)="editor.set(undefined)" (saved)="updated.set($event); editor.set(undefined)" />
+    }
+    @if (confirming()) {
+      <app-confirm-dialog heading="Delete class session" message="Delete this scheduled class session?"
+        confirmLabel="Delete session" [destructive]="true" [busy]="busy()" (confirmed)="remove(session)" (cancelled)="confirming.set(false)" />
+    }
+    <app-section-card heading="Session information" headingIcon="fa-solid fa-calendar-days">
+      <dl class="grid gap-5 text-body sm:grid-cols-2">
+        <div><dt class="text-muted-foreground">Course offering</dt><dd>
+          <a class="text-link" [routerLink]="['/admin/course-offerings', session.courseOfferingId]"
+            [queryParams]="{ view: 'class-sessions' }">{{ session.courseName }}</a>
+        </dd></div>
+        <div><dt class="text-muted-foreground">Instructor</dt><dd>
+          @let assigned = offering();
+          @if (assigned && assigned.id === session.courseOfferingId && assigned.teacherId > 0) {
+            <a class="text-link" [routerLink]="['/admin/teachers', assigned.teacherId]">{{ session.teacherName }}</a>
+          } @else {
+            {{ session.teacherName }}
+          }
+        </dd></div>
+        <div><dt class="text-muted-foreground">Semester</dt><dd>{{ session.semesterName }}</dd></div>
+        <div><dt class="text-muted-foreground">Starts (WAT)</dt><dd>{{ session.startTime | date:'medium':timeOffset }}</dd></div>
+        <div><dt class="text-muted-foreground">Ends (WAT)</dt><dd>{{ session.endTime | date:'medium':timeOffset }}</dd></div>
+        <div class="sm:col-span-2"><dt class="text-muted-foreground">Description</dt><dd class="whitespace-pre-wrap">{{ session.description }}</dd></div>
+      </dl>
+    </app-section-card>
+  }
+</div>

@@ -87,11 +87,14 @@
       </app-section-card>
     } @else if (view() === 'enrollments') {
       <app-section-card heading="Enrollments">
+        <a section-actions class="text-link font-semibold" [routerLink]="['/admin/enrollments/offering', offering.id]">View offering roster</a>
         @let roster = enrollmentPage();
         @if (roster === null) {
           <app-alert message="Could not load enrollments for this offering." />
         } @else {
-          <ng-template #date let-row>{{ row.enrollmentDate | date: 'mediumDate' }}</ng-template>
+          <ng-template #date let-row>
+            <a class="text-link" [routerLink]="['/admin/enrollments', row.id]">{{ row.enrollmentDate | date: 'mediumDate' }}</a>
+          </ng-template>
           <ng-template #status let-row>
             <app-status-badge [label]="row.status" [tone]="row.status === 'Enrolled' ? 'success' : row.status === 'Dropped' ? 'warning' : 'neutral'" />
           </ng-template>
@@ -106,6 +109,8 @@
       </app-section-card>
     } @else {
       <app-section-card heading="Class sessions">
+        <a section-actions class="text-link font-semibold" routerLink="/admin/class-sessions"
+          [queryParams]="{ courseOfferingId: offering.id }">Manage class sessions</a>
         @let sessions = sessionPage();
         @if (sessions === null) {
           <app-alert message="Could not load class sessions for this offering." />

@@ -1,0 +1,20 @@
+<div class="mx-auto max-w-5xl space-y-6">
+  <app-page-header heading="Account Settings" />
+
+  <app-section-card heading="Appearance" headingIcon="fa-solid fa-circle-half-stroke">
+    <fieldset class="space-y-3">
+      <legend class="font-semibold">Color theme</legend>
+      <p class="text-body text-muted-foreground">Your preference applies immediately and is saved in this browser.</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        @for (option of options; track option.value) {
+          <label class="flex min-h-control cursor-pointer items-center gap-3 rounded-control border border-border bg-subtle p-3">
+            <input type="radio" name="color-theme" class="accent-primary" [value]="option.value"
+              [checked]="appearance.theme() === option.value" (change)="appearance.setTheme(option.value)" />
+            <i [class]="option.icon + ' text-link'" aria-hidden="true"></i>
+            <span class="font-medium">{{ option.label }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+  </app-section-card>
+</div>

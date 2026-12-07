@@ -1,0 +1,9 @@
+@media print {
+  .student-transcript-print {
+    color: black;
+
+    h2 {
+      break-after: avoid;
+    }
+  }
+}

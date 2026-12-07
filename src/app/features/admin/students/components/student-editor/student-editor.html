@@ -1,0 +1,56 @@
+<app-form-drawer [heading]="student() ? 'Edit student' : 'Register student'" [subtitle]="student() ? nameFor(student()!) : ''"
+  [opener]="opener()" [busy]="busy()" [showFooter]="true" (dismissed)="dismissed.emit()">
+  <form id="student-editor" class="space-y-5 p-5 sm:p-6" [formGroup]="form" (ngSubmit)="save()">
+    @if (error()) { <app-alert [message]="error()" /> }
+    <fieldset class="space-y-5" [disabled]="busy()">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-form-field inputId="student-first-name" label="First name">
+          <input id="student-first-name" class="ui-input w-full" formControlName="firstName" required maxlength="50" />
+        </app-form-field>
+        <app-form-field inputId="student-last-name" label="Last name">
+          <input id="student-last-name" class="ui-input w-full" formControlName="lastName" required maxlength="50" />
+        </app-form-field>
+      </div>
+      <app-form-field inputId="student-email" label="Email">
+        <input id="student-email" class="ui-input w-full" type="email" formControlName="email" required maxlength="100" />
+      </app-form-field>
+      <app-form-field inputId="student-phone" label="Phone number">
+        <input id="student-phone" class="ui-input w-full" type="tel" formControlName="phoneNumber" required maxlength="20" />
+      </app-form-field>
+      @if (!student()) {
+        <app-form-field inputId="student-password" label="Initial password">
+          <input id="student-password" class="ui-input w-full" type="password" autocomplete="new-password"
+            formControlName="password" required minlength="8" />
+          <p class="text-caption text-muted-foreground">Use at least eight characters.</p>
+        </app-form-field>
+        <app-form-field inputId="student-programme" label="Programme">
+          <select id="student-programme" class="ui-input w-full" formControlName="programmeId">
+            <option [ngValue]="0" disabled>Select a programme</option>
+            @for (programme of programmes(); track programme.id) {
+              <option [ngValue]="programme.id">{{ programme.label }}</option>
+            }
+          </select>
+        </app-form-field>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-form-field inputId="student-admission-year" label="Admission year"
+            [error]="form.controls.admissionYear.touched && form.controls.admissionYear.invalid ? 'Enter a whole year from 2000 to ' + currentYear + '.' : ''">
+            <input id="student-admission-year" class="ui-input w-full" type="number" min="2000" [max]="currentYear"
+              step="1" formControlName="admissionYear" required />
+          </app-form-field>
+          <app-form-field inputId="student-level" label="Level">
+            <select id="student-level" class="ui-input w-full" formControlName="level">
+              <option [ngValue]="0" disabled>Select a level</option>
+              @for (level of levels; track level) { <option [ngValue]="level">{{ level }} Level</option> }
+            </select>
+          </app-form-field>
+        </div>
+      }
+    </fieldset>
+  </form>
+  <ng-container drawer-footer>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="busy()" (click)="dismissed.emit()">Cancel</button>
+    <button type="submit" form="student-editor" class="ui-button ui-button-primary" [disabled]="busy() || form.invalid">
+      <i class="fa-solid fa-check" aria-hidden="true"></i> {{ busy() ? 'Saving…' : student() ? 'Save changes' : 'Register student' }}
+    </button>
+  </ng-container>
+</app-form-drawer>

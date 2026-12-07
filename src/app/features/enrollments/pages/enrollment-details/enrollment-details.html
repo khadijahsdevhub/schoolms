@@ -1,0 +1,64 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Enrollment Details" />
+  @let details = result();
+  @if (details === undefined) {
+    <app-loading-state message="Loading enrollment details" />
+  } @else if (typeof details === 'string') {
+    <app-alert [message]="details" />
+  } @else {
+    @let record = details.enrollment;
+    @let fullName = (details.student ? nameFor(details.student) : '') || record.studentName;
+    <app-section-card [heading]="fullName || record.matricNumber" headingIcon="fa-solid fa-user-graduate">
+      <app-status-badge section-actions [label]="record.status" [tone]="tone(record.status)" />
+      <a [routerLink]="['/admin/students', record.studentId]" [queryParams]="{ view: 'enrollments' }"
+        class="font-medium text-link">{{ record.matricNumber }}</a>
+    </app-section-card>
+    <div class="grid items-start gap-5 lg:grid-cols-2">
+      <app-section-card heading="Student" headingIcon="fa-solid fa-user">
+        <dl class="divide-y divide-border text-body [&>div]:grid [&>div]:gap-1 [&>div]:py-3 sm:[&>div]:grid-cols-[2fr_3fr]">
+          <div><dt class="text-muted-foreground">Full name</dt><dd>{{ fullName || 'Unavailable' }}</dd></div>
+          <div><dt class="text-muted-foreground">Matric number</dt><dd>{{ record.matricNumber }}</dd></div>
+          @if (details.student; as student) {
+            <div><dt class="text-muted-foreground">Programme</dt><dd>
+              <a class="text-link" [routerLink]="['/admin/programmes', student.programmeId]">{{ student.programmeName }}</a>
+            </dd></div>
+            <div><dt class="text-muted-foreground">Level</dt><dd>{{ student.level }} Level</dd></div>
+            <div><dt class="text-muted-foreground">Faculty</dt><dd>{{ student.facultyName || 'Unavailable' }}</dd></div>
+            <div><dt class="text-muted-foreground">Department</dt><dd>{{ student.departmentName || 'Unavailable' }}</dd></div>
+          }
+        </dl>
+        @if (!details.student) {
+          <p class="text-body text-muted-foreground">Additional student information is unavailable.</p>
+        }
+      </app-section-card>
+      <app-section-card heading="Course offering" headingIcon="fa-solid fa-book-open">
+        <dl class="divide-y divide-border text-body [&>div]:grid [&>div]:gap-1 [&>div]:py-3 sm:[&>div]:grid-cols-[2fr_3fr]">
+          <div><dt class="text-muted-foreground">Course</dt><dd>
+            <a class="text-link" [routerLink]="['/admin/course-offerings', record.courseOfferingId]">{{ record.courseCode }} · {{ record.courseName }}</a>
+          </dd></div>
+          <div><dt class="text-muted-foreground">Semester</dt><dd>
+            <a class="text-link" [routerLink]="['/admin/semesters', record.semesterId]">{{ record.semesterName }}</a>
+          </dd></div>
+          <div><dt class="text-muted-foreground">Academic session</dt><dd>{{ record.academicSessionName }}</dd></div>
+          <div><dt class="text-muted-foreground">Assigned instructor</dt><dd>
+            @if (details.offering; as offering) {
+              <a class="text-link" [routerLink]="['/admin/teachers', offering.teacherId]">{{ offering.teacherName }}</a>
+            } @else { Unavailable }
+          </dd></div>
+        </dl>
+        <a class="font-semibold text-link" [routerLink]="['/admin/enrollments/offering', record.courseOfferingId]">View offering roster</a>
+      </app-section-card>
+    </div>
+    <app-section-card heading="Enrollment information" headingIcon="fa-solid fa-calendar-check">
+      <dl class="grid gap-4 text-body sm:grid-cols-3">
+        <div><dt class="text-muted-foreground">Enrollment date</dt><dd>{{ record.enrollmentDate | date:'mediumDate':'UTC' }}</dd></div>
+        <div><dt class="text-muted-foreground">Enrollment window</dt><dd>
+          @if (details.semester; as term) {
+            {{ term.enrollmentStartDate | date:'mediumDate':'UTC' }} – {{ term.enrollmentEndDate | date:'mediumDate':'UTC' }}
+          } @else { Unavailable }
+        </dd></div>
+        <div><dt class="text-muted-foreground">Status</dt><dd><app-status-badge [label]="record.status" [tone]="tone(record.status)" /></dd></div>
+      </dl>
+    </app-section-card>
+  }
+</div>

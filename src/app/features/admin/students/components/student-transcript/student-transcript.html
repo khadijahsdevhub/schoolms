@@ -1,0 +1,54 @@
+@let transcript = result();
+@if (transcript === undefined) {
+  <app-loading-state message="Loading published results" />
+} @else if (transcript === null) {
+  <app-alert message="Could not load published results." />
+} @else if (!transcript.semesters.length) {
+  <app-empty-state heading="No published results" />
+} @else {
+  <section class="space-y-6" [class.student-transcript-print]="full()">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 class="text-h2 font-semibold">{{ full() ? 'Transcript' : 'Published results' }}</h2>
+        @if (!full()) {
+          <label class="mt-3 block text-body font-medium">
+            Academic session and semester
+            <select class="ui-input mt-2 block" #term (change)="semesterId.set(+term.value)">
+              @for (semester of transcript.semesters; track semester.semesterId) {
+                <option [value]="semester.semesterId" [selected]="selectedSemester() === semester.semesterId">
+                  {{ semester.academicSessionName }} · {{ semester.semesterName }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+      <div class="flex flex-wrap gap-2 print:hidden">
+        <button type="button" class="ui-button ui-button-secondary" (click)="full.set(!full())">
+          {{ full() ? 'Back to results' : 'View transcript' }}
+        </button>
+        @if (full()) {
+          <button type="button" class="ui-button ui-button-primary" (click)="print()">
+            <i class="fa-solid fa-print" aria-hidden="true"></i> Print transcript
+          </button>
+        }
+      </div>
+    </div>
+    @if (full()) {
+      <app-section-card heading="Academic record">
+        <p class="font-semibold">{{ transcript.studentName }} · {{ transcript.matricNumber }}</p>
+        <p>{{ programmeLabel() || transcript.programmeName }}</p>
+        <p class="mt-2">Attempted credits: {{ transcript.totalAttemptedCredits }} · Earned credits: {{ transcript.totalEarnedCredits }} · CGPA: {{ transcript.cgpa | number:'1.2-2' }}</p>
+      </app-section-card>
+    }
+    @for (term of visibleTerms(); track term.semesterId) {
+      <app-section-card [heading]="term.academicSessionName + ' · ' + term.semesterName">
+        <app-data-table [label]="term.academicSessionName + ' ' + term.semesterName + ' results'"
+          [rows]="term.rows" [columns]="columns" [rowKey]="rowKey" emptyLabel="No published courses for this semester" />
+        <p class="mt-3 text-body">
+          Attempted credits: {{ term.attemptedCredits }} · Earned credits: {{ term.earnedCredits }} · GPA: {{ term.gpa | number:'1.2-2' }}
+        </p>
+      </app-section-card>
+    }
+  </section>
+}

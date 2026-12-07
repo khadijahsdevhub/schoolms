@@ -1,0 +1,77 @@
+<ng-template #dateCell let-row>
+  @if (isAttendance()) {
+    {{ row.date | date:'mediumDate' }}
+  } @else {
+    <a class="text-link" [routerLink]="['/admin/enrollments', row.id]">{{ row.date | date:'mediumDate' }}</a>
+  }
+</ng-template>
+<ng-template #statusCell let-row>
+  <app-status-badge [label]="row.status"
+    [tone]="row.status === 'Present' || row.status === 'Enrolled' ? 'success' :
+      row.status === 'Late' ? 'warning' : row.status === 'Absent' || row.status === 'Dropped' ? 'danger' : 'neutral'" />
+</ng-template>
+
+<app-section-card [heading]="heading()">
+  <div class="space-y-5">
+    <div class="grid gap-4 sm:grid-cols-2" [class.lg:grid-cols-3]="isAttendance()">
+      <label class="space-y-2 text-body font-medium">
+        <span class="block">Academic session</span>
+        <select class="ui-input w-full" #session [value]="academicSessionId() ?? ''"
+          [disabled]="!sessions()" (change)="selectSession(session.value)">
+          <option value="">{{ sessions() === undefined ? 'Loading sessions…' : 'All sessions' }}</option>
+          @for (item of sessions() ?? []; track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="space-y-2 text-body font-medium">
+        <span class="block">Semester</span>
+        <select class="ui-input w-full" #semester [value]="semesterId() ?? ''"
+          [disabled]="!semesters()" (change)="selectSemester(semester.value)">
+          <option value="">{{ semesters() === undefined ? 'Loading semesters…' : 'All semesters' }}</option>
+          @for (item of semesters() ?? []; track item.id) {
+            <option [value]="item.id">{{ academicSessionId() ? item.name : item.academicSessionName + ' · ' + item.name }}</option>
+          }
+        </select>
+      </label>
+      @if (isAttendance()) {
+        <label class="space-y-2 text-body font-medium">
+          <span class="block">Course</span>
+          <select class="ui-input w-full" #course [value]="courseId() ?? ''"
+            [disabled]="!courses()?.length" (change)="selectCourse(course.value)">
+            <option value="">{{ courses() === undefined ? 'Loading courses…' : 'All courses' }}</option>
+            @for (item of courses() ?? []; track item.id) {
+              <option [value]="item.id">{{ item.label }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+    @if (sessions() === null || semesters() === null || courses() === null) {
+      <app-alert message="Some filter options could not be loaded." />
+    }
+    @let data = result();
+    @if (isAttendance()) {
+      <div class="grid gap-4 sm:grid-cols-3">
+        <app-stat-card label="Present" icon="fa-solid fa-calendar-check"
+          [value]="data === undefined ? undefined : typeof data === 'string' ? null : data.statusCounts?.present" />
+        <app-stat-card label="Absent" icon="fa-solid fa-calendar-xmark"
+          [value]="data === undefined ? undefined : typeof data === 'string' ? null : data.statusCounts?.absent" />
+        <app-stat-card label="Late" icon="fa-solid fa-clock"
+          [value]="data === undefined ? undefined : typeof data === 'string' ? null : data.statusCounts?.late" />
+      </div>
+    }
+    @if (typeof data === 'string') {
+      <app-alert [message]="data" />
+    } @else {
+      <app-data-table [label]="heading()" [columns]="columns()" [rows]="data?.rows ?? []" [rowKey]="rowKey"
+        [loading]="data === undefined" [mobileCards]="true"
+        [emptyLabel]="isAttendance() ? 'No attendance records found' : 'No enrollments found'" />
+      @if (data) {
+        <app-pagination [label]="heading() + ' pagination'" [page]="data.page" [pageSize]="data.pageSize"
+          [totalPages]="data.totalPages" [total]="data.totalCount" [pageSizes]="[10, 25, 50]"
+          (pageChange)="page.set($event)" (pageSizeChange)="resize($event)" />
+      }
+    }
+  </div>
+</app-section-card>

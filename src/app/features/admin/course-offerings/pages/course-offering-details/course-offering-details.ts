@@ -131,7 +131,7 @@ export class CourseOfferingDetails {
     end: TemplateRef<TableCellContext<ClassSession>>,
   ): readonly TableColumn<ClassSession>[] {
     return [
-      { key: 'topic', label: 'Topic', rowHeader: true },
+      { key: 'topic', label: 'Topic', rowHeader: true, link: row => '/admin/class-sessions/' + row.id },
       { key: 'startTime', label: 'Starts', template: start },
       { key: 'endTime', label: 'Ends', template: end },
     ];

@@ -255,6 +255,8 @@ describe('Programme read views', () => {
     await harness.navigateByUrl('/admin/students/2');
     http.expectOne('/api/Students/2').flush({ ...data.students[0], userId: 11, programmeId: 21,
       programmeName: 'Computing', email: 'ada@example.test' });
+    TestBed.tick();
+    http.expectOne('/api/Programmes/21').flush(programme);
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Ada Okafor');
   });

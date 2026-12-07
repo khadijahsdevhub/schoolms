@@ -1,0 +1,38 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <app-page-header workspace="ADMIN PORTAL" heading="Students" />
+  <app-route-tabs [items]="views" [ignoreQueryParams]="true" />
+  <div class="grid gap-4 sm:grid-cols-3">
+    <app-searchable-select label="Faculty" placeholder="All faculties"
+      [options]="faculties() ?? []" [selectedId]="facultyId()"
+      [disabled]="(faculties()?.length ?? 0) < 2" (selectionChange)="selectFaculty($event)" />
+    <app-searchable-select label="Department" placeholder="All departments"
+      [options]="departments()" [selectedId]="departmentId()"
+      [disabled]="departments().length < 2" (selectionChange)="selectDepartment($event)" />
+    <app-searchable-select label="Programme" placeholder="All programmes"
+      [options]="programmes()" [selectedId]="programmeId()"
+      [disabled]="programmes().length < 2" (selectionChange)="programmeId.set($event)" />
+  </div>
+  @if (lookupFailed()) {
+    <app-alert message="Some overview filter options could not be loaded." />
+  }
+  @let overview = result();
+  @if (overview === undefined) {
+    <app-loading-state message="Loading student overview" />
+  } @else if (overview === null) {
+    <app-alert message="Could not load the student overview." />
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total students" icon="fa-solid fa-user-graduate" [value]="overview.totals.studentCount" />
+      <app-stat-card label="Active students" icon="fa-solid fa-user-check" [value]="overview.totals.activeStudentCount" />
+      <app-stat-card label="Inactive students" icon="fa-solid fa-user-slash" [value]="overview.totals.inactiveStudentCount" />
+    </div>
+    <div class="grid gap-5 lg:grid-cols-2">
+      <app-section-card heading="Students by level">
+        <app-metric-bars [items]="byLevel()" axisLabel="Number of students" [previewLimit]="5" />
+      </app-section-card>
+      <app-section-card heading="Students by programme">
+        <app-metric-bars [items]="byProgramme()" axisLabel="Number of students" [previewLimit]="5" />
+      </app-section-card>
+    </div>
+  }
+</div>

@@ -1,0 +1,29 @@
+<app-form-drawer [heading]="session() ? 'Edit class session' : 'New class session'" [subtitle]="offeringLabel()"
+  [opener]="opener()" [busy]="busy()" [showFooter]="true" (dismissed)="dismissed.emit()">
+  <form id="class-session-editor" class="space-y-5 p-5 sm:p-6" [formGroup]="form" (ngSubmit)="save()">
+    @if (error()) { <app-alert [message]="error()" /> }
+    <fieldset class="space-y-4" [disabled]="busy()">
+      <app-form-field inputId="session-topic" label="Topic">
+        <input id="session-topic" class="ui-input w-full" formControlName="topic" required maxlength="200" />
+      </app-form-field>
+      <app-form-field inputId="session-description" label="Description">
+        <textarea id="session-description" class="ui-input w-full" formControlName="description" required maxlength="500" rows="4"></textarea>
+      </app-form-field>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-form-field inputId="session-start" label="Starts">
+          <input id="session-start" class="ui-input w-full" type="datetime-local" step="1" formControlName="start" required />
+        </app-form-field>
+        <app-form-field inputId="session-end" label="Ends">
+          <input id="session-end" class="ui-input w-full" type="datetime-local" step="1" formControlName="end" required />
+        </app-form-field>
+      </div>
+      <p class="text-caption text-muted-foreground">Times are in West Africa Time (UTC+1).</p>
+    </fieldset>
+  </form>
+  <ng-container drawer-footer>
+    <button type="button" class="ui-button ui-button-secondary" [disabled]="busy()" (click)="dismissed.emit()">Cancel</button>
+    <button type="submit" form="class-session-editor" class="ui-button ui-button-primary" [disabled]="busy() || form.invalid">
+      {{ busy() ? 'Saving…' : 'Save session' }}
+    </button>
+  </ng-container>
+</app-form-drawer>
